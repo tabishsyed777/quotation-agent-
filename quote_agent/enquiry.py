@@ -13,12 +13,15 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field, asdict
+from pathlib import Path
+
+from .quantities import normalise_quantities
 
 EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 PHONE = re.compile(r"(?:(?:\+|00)\d{1,3}[\s\-]?)?(?:\(?\d{2,5}\)?[\s\-]?)?\d{3,5}[\s\-]?\d{3,5}")
 
 QTY_UNIT = re.compile(
-    r"(?P<qty>\d+(?:[.,]\d+)?)\s*(?P<unit>"
+    r"(?P<qty>-?\d+(?:[.,]\d+)?)\s*(?P<unit>"
     r"pieces|piece|pcs|pc|nos|no|units|unit|sets|set|pairs|pair|"
     r"boxes|box|cartons|carton|packs|pack|packets|packet|pkt|rolls|roll|"
     r"kgs|kg|kilograms|kilogram|grams|gram|gms|gm|g|"
@@ -28,6 +31,7 @@ QTY_UNIT = re.compile(
 )
 
 DATE_PATTERNS = [
+    r"\b(\d{4}-\d{2}-\d{2})\b",
     r"\b(\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4})\b",
     r"\b(\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*,?\s*\d{2,4})\b",
     r"\b((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:st|nd|rd|th)?\s*,?\s*\d{2,4})\b",
@@ -92,6 +96,8 @@ def _norm_date(raw: str) -> str | None:
             d, mo = a, b
         elif b > 12 and a <= 12:
             d, mo = b, a
+        elif a == b:
+            d, mo = a, b            # 12/12/2026 is the same date either way
         else:
             return None  # ambiguous dd/mm vs mm/dd — do not guess
         if 1 <= mo <= 12 and 1 <= d <= 31:
@@ -142,14 +148,19 @@ class Enquiry:
 BULLET = re.compile(r"^\s*(?:[-*•>]|\d{1,2}\s*[.)])\s+")
 
 # A bare leading number is a quantity only when it is not a dimension.
-DIMENSION_WORDS = ("inch", "in", "mm", "cm", "m", "x", "gauge", "ml", "l", "ft", "kg", "g")
-LEADING_QTY = re.compile(r"^\s*(?P<qty>\d{1,7}(?:[.,]\d+)?)\s+(?P<rest>\S.*)$")
+DIMENSION_WORDS = ("inch", "in", "mm", "cm", "m", "x", "gauge", "ml", "l", "ft", "kg", "g",
+                   "x", "dia", "diameter", "size", "grade", "no", "no.")
+LEADING_QTY = re.compile(r"^\s*(?P<qty>-?\d{1,9}(?:[.,]\d+)?)\s+(?P<rest>\S.*)$")
+TRAILING_UNIT = re.compile(r"\s+(?:pcs|pc|pieces|nos|units|sets|pairs)\s*$", re.IGNORECASE)
 
 
 def _clean_piece(piece: str) -> tuple[str, bool]:
     raw = piece.strip()
     bulleted = bool(BULLET.match(raw))
-    piece = raw.strip(" \t-*•>")
+    piece = raw.strip(" \t*•>")
+    # a leading dash is a bullet marker only when followed by a space ("- 5 pcs"),
+    # otherwise it is a negative sign and must survive
+    piece = re.sub(r"^-[ \t]+", "", piece)
     piece = re.sub(r"^\d{1,2}\s*[.)]\s+", "", piece)   # "1. " list numbering
     return piece.strip(), bulleted
 
@@ -221,6 +232,7 @@ def _parse_item_line(line: str, bulleted: bool = False) -> ExtractedItem | None:
         qty = float(m.group("qty").replace(",", "."))
         unit = m.group("unit")
         desc = (line[: m.start()] + " " + line[m.end():]).strip(" ,.:-–—")
+        desc = re.sub(r"^(?:of\s+)", "", desc, flags=re.I)
     else:
         # "4 cut off wheels" — a quantity with no unit, or a bare product name
         # in a list. Both are kept, with the gaps left visible.
@@ -232,8 +244,8 @@ def _parse_item_line(line: str, bulleted: bool = False) -> ExtractedItem | None:
         if lead and next_word not in DIMENSION_WORDS and len(lead.group("rest")) >= 3:
             qty = float(lead.group("qty").replace(",", "."))
             unit = None
-            desc = lead.group("rest").strip(" ,.:-–—")
-        elif bulleted and len(line.split()) >= 2:
+            desc = TRAILING_UNIT.sub("", lead.group("rest")).strip(" ,.:-–—")
+        elif (bulleted and len(line.split()) >= 2) or re.search(r"\b\d+\s*(?:pcs|pieces|nos|units)\b", line):
             qty = None
             unit = None
             desc = line.strip(" ,.:-–—")
@@ -246,8 +258,32 @@ def _parse_item_line(line: str, bulleted: bool = False) -> ExtractedItem | None:
     return ExtractedItem(description=desc, quantity=qty, unit=unit, source_line=line)
 
 
+def _parse_required_date(text: str) -> tuple[str | None, str | None]:
+    """Find the delivery date in free text.
+
+    Accepts dd/mm/yyyy, yyyy-mm-dd, 20 Dec 2026, Dec 20, 2026. When day and
+    month are both <= 12 the order is genuinely ambiguous (05/06/2026), so we
+    return None and let the reviewer ask instead of guessing.
+    """
+    candidates = []
+    for pat in DATE_PATTERNS:
+        for m in re.finditer(pat, text, re.IGNORECASE):
+            candidates.append((m.start(), m.group(1)))
+    if not candidates:
+        return None, None
+    # prefer a date near an explicit delivery cue
+    cue = re.search(r"(?:required\s+by|needed\s+by|deliver(?:y)?\s+by|deliver(?:y)?\s+on|"
+                    r"latest\s+by|by|before|need\s+by)\b", text, re.IGNORECASE)
+    if cue:
+        candidates.sort(key=lambda c: abs(c[0] - cue.start()))
+    raw = candidates[0][1]
+    return _norm_date(raw), raw
+
+
 def extract_enquiry(text: str, default_language: str = "en") -> Enquiry:
-    e = Enquiry(raw_text=text, language=detect_language(text, default_language))
+    original_text = text
+    text = normalise_quantities(text)
+    e = Enquiry(raw_text=original_text, language=detect_language(original_text, default_language))
 
     if m := EMAIL.search(text):
         e.contact_email = m.group(0)
@@ -336,22 +372,12 @@ def extract_enquiry(text: str, default_language: str = "en") -> Enquiry:
             e.delivery_location = m.group("loc").strip(" ,.:-–—")
             break
 
-    date_hint = search = re.search(
-        r"(?:required\s+by|needed\s+by|deliver(?:y)?\s+by|latest\s+by|by|before)\b[\s:\-]+([^\n.;,]{4,30})",
-        text, re.IGNORECASE,
-    )
-    if date_hint:
-        e.required_date_raw = date_hint.group(1).strip()
-        for pat in DATE_PATTERNS:
-            m = re.search(pat, e.required_date_raw, re.IGNORECASE)
-            if m:
-                iso = _norm_date(m.group(1))
-                e.required_date = iso
-                break
-        if e.required_date is None:
-            e.notes.append(
-                f"Required date {e.required_date_raw!r} could not be read unambiguously — confirm with the customer."
-            )
+    iso, raw = _parse_required_date(text)
+    e.required_date, e.required_date_raw = iso, raw
+    if raw and iso is None:
+        e.notes.append(
+            f"Required date {raw!r} is ambiguous (day/month order) — confirm with the customer."
+        )
 
     e.items = _extract_items(text)
 
@@ -366,6 +392,36 @@ def extract_enquiry(text: str, default_language: str = "en") -> Enquiry:
     if not e.items:
         e.missing_fields.append("items")
     return e
+
+
+SUPPORTED_TEXT_SUFFIXES = {".txt", ".md", ".eml", ".csv", ""}
+UNSUPPORTED = {
+    ".pdf": "PDF", ".jpg": "an image", ".jpeg": "an image", ".png": "an image",
+    ".heic": "an image", ".docx": "a Word document", ".doc": "a Word document",
+    ".xlsx": "a spreadsheet", ".xls": "a spreadsheet",
+}
+
+
+def read_enquiry_file(path: str | Path) -> str:
+    """Read an enquiry file, or refuse clearly.
+
+    Text files are read directly. PDFs, images and Office documents are *not*
+    parsed by this tool: guessing at a scanned or handwritten list is exactly
+    the kind of invention the brief forbids, so we say so instead.
+    """
+    p = Path(path)
+    if not p.exists():
+        raise FileNotFoundError(f"enquiry not found: {path}")
+    suffix = p.suffix.lower()
+    if suffix in UNSUPPORTED:
+        raise ValueError(
+            f"{p.name} is {UNSUPPORTED[suffix]}, which this tool cannot read reliably. "
+            "Paste the text, or transcribe it and mark every field you had to guess. "
+            "No quotation was produced."
+        )
+    if suffix not in SUPPORTED_TEXT_SUFFIXES:
+        raise ValueError(f"{p.name}: unsupported file type {suffix!r}. Paste the enquiry text instead.")
+    return p.read_text(encoding="utf-8", errors="replace")
 
 
 def validate_extraction(data: dict) -> tuple[dict, list[str]]:

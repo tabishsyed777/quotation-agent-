@@ -32,9 +32,9 @@
       "additionalProperties": false,
       "properties": {
         "basis": {
-          "enum": ["line_value", "order_value"],
+          "enum": ["line_value", "order_value", "line_quantity"],
           "default": "line_value",
-          "description": "Whether slabs are evaluated per line or on the order merchandise total."
+          "description": "What the slab is measured on: line merchandise value, whole-order merchandise value, or per-line quantity (e.g. 5% from 500 pcs of an item)."
         },
         "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
         "slabs": {

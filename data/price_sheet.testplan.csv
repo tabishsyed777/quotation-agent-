@@ -1,0 +1,4 @@
+sku,name,aliases,specification,unit,unit_price,tax_rate,moq,stock,lead_time
+M8-B,Hex Bolt M8,"M8 bolt;bolt M8;8mm bolt",M8 x 40 grade 8.8,pcs,6.00,18,1,100000,3-5 days
+M8-N,Hex Nut M8,"M8 nut;nut M8",M8 zinc plated,pcs,1.50,18,1,100000,3-5 days
+M10-B,Hex Bolt M10,"M10 bolt;bolt M10;10mm bolt",M10 x 50 grade 8.8,pcs,9.00,18,1,100000,3-5 days

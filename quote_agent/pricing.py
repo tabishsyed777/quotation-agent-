@@ -118,6 +118,11 @@ def compute_packing(merch_net: Decimal, cfg: dict) -> tuple[Decimal, str]:
 
 
 # ---------------------------------------------------------------- quote maths
+def quantity_slab_percent(quantity: Decimal, config: dict) -> tuple[Decimal, dict | None]:
+    """Slabs keyed on per-line quantity ('5% at 500 or more of an item')."""
+    return slab_percent(quantity, config)
+
+
 def compute_quote(lines: list[dict], cfg: dict) -> dict:
     """lines: [{quantity, unit_price, tax_rate}] — validated by the caller.
 
@@ -137,8 +142,15 @@ def compute_quote(lines: list[dict], cfg: dict) -> dict:
     order_pct, order_slab = discount_percent_for_order(merch_gross, cfg)
 
     results: list[LineResult] = []
+    percents = set()
     for p, q, t in zip(prices, qty, taxes):
-        line_pct = order_pct if basis == "order_value" else slab_percent(money(p * q, rounding), cfg)[0]
+        if basis == "order_value":
+            line_pct = order_pct
+        elif basis == "line_quantity":
+            line_pct = quantity_slab_percent(q, cfg)[0]
+        else:
+            line_pct = slab_percent(money(p * q, rounding), cfg)[0]
+        percents.add(line_pct)
         results.append(compute_line(q, p, t, line_pct, rounding))
 
     merch_net = sum((r.net for r in results), Decimal("0.00"))
@@ -164,8 +176,13 @@ def compute_quote(lines: list[dict], cfg: dict) -> dict:
     merch_tax = sum((r.tax_amount for r in results), Decimal("0.00"))
     tax_total = merch_tax + freight_tax + packing_tax
 
-    if total_discount == 0 and basis == "order_value":
-        warnings.append("Order value fell below the first non-zero discount slab; no discount applied.")
+    if total_discount == 0 and basis in {"order_value", "line_value", "line_quantity"}:
+        warnings.append("No discount slab was reached; no discount applied.")
+    elif total_discount > 0 and len(percents) > 1:
+        warnings.append(
+            "Discount applies to some lines but not others: "
+            + ", ".join(f"{pct:g}%" for pct in sorted(percents)) + "."
+        )
     if freight is not None and freight > 0 and freight_note.startswith("below"):
         warnings.append(f"Freight of {cfg['currency']} {freight:,.2f} applied ({freight_note}).")
 
@@ -179,7 +196,8 @@ def compute_quote(lines: list[dict], cfg: dict) -> dict:
         "lines": results,
         "merchandise_gross": money(merch_gross, rounding),
         "merchandise_net": money(merch_net, rounding),
-        "discount_percent": order_pct if basis == "order_value" else None,
+        "discount_percent": (order_pct if basis == "order_value"
+                             else (next(iter(percents)) if len(percents) == 1 else None)),
         "discount_amount": money(total_discount, rounding),
         "discount_basis": basis,
         "discount_slab": order_slab,

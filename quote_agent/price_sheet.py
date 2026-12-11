@@ -3,11 +3,52 @@
 from __future__ import annotations
 
 import csv
+import io
+import re
+import zipfile
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 REQUIRED_COLUMNS = ["sku", "name", "unit", "unit_price", "tax_rate", "moq", "stock", "lead_time"]
+
+# Common header spellings, mapped to the canonical column names. Anything a
+# real price sheet calls these should just work.
+COLUMN_ALIASES = {
+    "sku": "sku", "code": "sku", "item code": "sku", "itemcode": "sku", "item": "sku",
+    "product code": "sku", "part no": "sku", "part no.": "sku", "part number": "sku",
+    "name": "name", "item name": "name", "description": "name", "product": "name",
+    "product name": "name",
+    "aliases": "aliases", "alias": "aliases", "other names": "aliases", "synonyms": "aliases",
+    "alt names": "aliases", "aka": "aliases",
+    "specification": "specification", "spec": "specification", "details": "specification",
+    "unit": "unit", "uom": "unit", "unit of measure": "unit",
+    "unit_price": "unit_price", "price": "unit_price", "rate": "unit_price",
+    "unit price": "unit_price", "price per unit": "unit_price",
+    "tax_rate": "tax_rate", "tax": "tax_rate", "gst": "tax_rate", "gst rate": "tax_rate",
+    "tax %": "tax_rate", "tax percent": "tax_rate",
+    "moq": "moq", "min qty": "moq", "minimum order": "moq", "min order qty": "moq",
+    "minimum order quantity": "moq",
+    "stock": "stock", "qty available": "stock", "available": "stock", "in stock": "stock",
+    "stock qty": "stock", "qty in stock": "stock", "balance": "stock",
+    "lead_time": "lead_time", "lead time": "lead_time", "delivery": "lead_time",
+    "dispatch": "lead_time", "dispatch time": "lead_time", "delivery time": "lead_time",
+    "lead": "lead_time",
+}
+
+
+def canonical_headers(fieldnames: list[str]) -> dict[str, str]:
+    """Map the file's header row to canonical names. Unknown columns are kept
+    but ignored; known spellings in any case/spacing are accepted."""
+    mapping = {}
+    for raw in fieldnames:
+        key = (raw or "").strip().lower()
+        key = re.sub(r"\s+", " ", key)
+        canonical = COLUMN_ALIASES.get(key) or (key.replace(" ", "_") if key in REQUIRED_COLUMNS or key in COLUMN_ALIASES.values() else None)
+        if canonical:
+            mapping[raw] = canonical
+    return mapping
 
 
 class PriceSheetError(ValueError):
@@ -70,23 +111,87 @@ def split_aliases(value: str | None) -> list[str]:
     return out
 
 
+def read_csv_rows(fh) -> tuple[list[str], list[dict]]:
+    reader = csv.DictReader(fh)
+    if reader.fieldnames is None:
+        raise PriceSheetError("price sheet is empty")
+    mapping = canonical_headers(reader.fieldnames)
+    missing = [c for c in REQUIRED_COLUMNS if c not in mapping.values()]
+    if missing:
+        raise PriceSheetError(
+            "price sheet missing columns: " + ", ".join(missing)
+            + ". Found: " + ", ".join(reader.fieldnames)
+        )
+    rows = []
+    for raw in reader:
+        rows.append({mapping[k]: (v or "").strip() for k, v in raw.items() if k in mapping})
+    return reader.fieldnames, rows
+
+
+def read_xlsx_rows(path: Path) -> tuple[list[str], list[dict]]:
+    """First worksheet of an .xlsx file, read without third-party libraries."""
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    with zipfile.ZipFile(path) as z:
+        shared = []
+        if "xl/sharedStrings.xml" in z.namelist():
+            root = ET.fromstring(z.read("xl/sharedStrings.xml"))
+            for si in root.findall("m:si", ns):
+                shared.append("".join(t.text or "" for t in si.iter(
+                    "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t")))
+        sheet_name = next(n for n in z.namelist() if n.startswith("xl/worksheets/sheet"))
+        root = ET.fromstring(z.read(sheet_name))
+
+    def cell_value(c) -> str:
+        v = c.find("m:v", ns)
+        if v is None:
+            inline = c.find("m:is", ns)
+            if inline is not None:
+                return "".join(t.text or "" for t in inline.iter(
+                    "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t"))
+            return ""
+        if c.get("t") == "s":
+            return shared[int(v.text)]
+        return v.text or ""
+
+    rows: list[list[str]] = []
+    for row in root.iter("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}row"):
+        rows.append([cell_value(c) for c in row])
+    if not rows:
+        raise PriceSheetError("spreadsheet has no rows")
+    header = [h.strip() for h in rows[0]]
+    mapping = canonical_headers(header)
+    missing = [c for c in REQUIRED_COLUMNS if c not in mapping.values()]
+    if missing:
+        raise PriceSheetError(
+            "price sheet missing columns: " + ", ".join(missing) + ". Found: " + ", ".join(header))
+    out = []
+    for r in rows[1:]:
+        if not any(x.strip() for x in r):
+            continue
+        rec = {}
+        for i, h in enumerate(header):
+            if h in mapping and i < len(r):
+                rec[mapping[h]] = r[i].strip()
+        out.append(rec)
+    return header, out
+
+
 def load_price_sheet(path: str | Path) -> list[SheetItem]:
     path = Path(path)
     if not path.exists():
         raise PriceSheetError(f"price sheet not found: {path}")
-    with path.open(encoding="utf-8-sig", newline="") as fh:
-        reader = csv.DictReader(fh)
-        if reader.fieldnames is None:
-            raise PriceSheetError("price sheet is empty")
-        headers = [h.strip().lower() for h in reader.fieldnames]
-        missing = [c for c in REQUIRED_COLUMNS if c not in headers]
-        if missing:
-            raise PriceSheetError(f"price sheet missing columns: {', '.join(missing)}")
 
+    if path.suffix.lower() in {".xlsx", ".xlsm"}:
+        _, rows = read_xlsx_rows(path)
+    else:
+        with path.open(encoding="utf-8-sig", newline="") as fh:
+            _, rows = read_csv_rows(fh)
+
+    if True:
         items: list[SheetItem] = []
         seen: set[str] = set()
-        for lineno, row in enumerate(reader, start=2):
-            clean = {(k or "").strip().lower(): (v or "").strip() for k, v in row.items()}
+        for lineno, row in enumerate(rows, start=2):
+            clean = {k: (v or "").strip() for k, v in row.items()}
             sku = clean.get("sku", "")
             if not sku:
                 continue

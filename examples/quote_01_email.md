@@ -1,7 +1,9 @@
-# Quotation draft — ACME-202612-0000
+# Quotation draft — ACME-202612-0001
 
-**Status:** 🟡 NEEDS CLARIFICATION  
-**Prepared:** 2026-12-11T04:57:37  ·  **Approver:** Sales Manager
+**Status:** 🔴 ESCALATE  
+**Prepared:** 2026-12-11T05:05:45  ·  **Approver:** Sales Manager
+  
+**Escalation:** requested quantity exceeds free stock
 
 > DRAFT — not sent. A human must review this before it goes to the customer.
 
@@ -9,7 +11,7 @@
 
 | Field | Value |
 |---|---|
-| Quote no. | ACME-202612-0000 |
+| Quote no. | ACME-202612-0001 |
 | Date | 2026-12-11 |
 | Customer | Shreeji Engineering Works |
 | Contact | rahul.deshmukh@shreejiengineering.in |
@@ -31,7 +33,7 @@ These lines appear in the enquiry but are **not** in the quotation because a mat
 | Customer wording | Qty | Why it is held back |
 |---|---:|---|
 | Hex Bolt M10x40 Zinc | 8 boxes | enquiry names 'Hex Bolt M10x40 Zinc' exactly | Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. |
-| Hex Bolt M12x50 Zinc | 20 boxes | enquiry names 'Hex Bolt M12x50 Zinc' exactly | Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. | A-402: only 18 1000 pcs free against 20.0 requested. |
+| Hex Bolt M12x50 Zinc | 18 boxes | enquiry names 'Hex Bolt M12x50 Zinc' exactly | Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. | A-402: only 18 1000 pcs free against 20.0 requested — quoted for 18, balance needs confirmation. |
 
 The totals below cover **priced lines only**.
 
@@ -55,11 +57,11 @@ The totals below cover **priced lines only**.
 ```text
 Dear Shreeji Engineering Works,
 
-Thank you for your enquiry. Please find our quotation ACME-202612-0000 below. Before we can finalise it, we need a little more information:
+Thank you for your enquiry. Please find our quotation ACME-202612-0001 below. The commercial terms in this enquiry need internal approval before we can confirm, so treat the figures as indicative until we revert.
 
   • 10 box of 25 × Cutting Wheel 4 inch = INR 4,120.00
 
-Not yet priced: 8 boxes Hex Bolt M10x40 Zinc; 20 boxes Hex Bolt M12x50 Zinc.
+Not yet priced: 8 boxes Hex Bolt M10x40 Zinc; 18 boxes Hex Bolt M12x50 Zinc.
 
 We have deliberately not stated a final total yet.
 Lead time: 2-3 days.
@@ -83,7 +85,7 @@ Plot 14, MIDC Industrial Area, Nagpur 440016
 | Customer wording | Qty | Match | SKU | Note |
 |---|---:|---|---|---|
 | Hex Bolt M10x40 Zinc | 8 boxes | 🟡 POSSIBLE | A-401 | enquiry names 'Hex Bolt M10x40 Zinc' exactly <br> Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. |
-| Hex Bolt M12x50 Zinc | 20 boxes | 🟡 POSSIBLE | A-402 | enquiry names 'Hex Bolt M12x50 Zinc' exactly <br> Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. <br> A-402: only 18 1000 pcs free against 20.0 requested. |
+| Hex Bolt M12x50 Zinc | 20 boxes | 🟡 POSSIBLE | A-402 | enquiry names 'Hex Bolt M12x50 Zinc' exactly <br> Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. <br> A-402: only 18 1000 pcs free against 20.0 requested — quoted for 18, balance needs confirmation. |
 | Cutting Wheel 4 inch | 10 boxes | ✅ EXACT | B-110 | enquiry names 'Cutting Wheel 4 inch' exactly |
 
 ### Questions to resolve before sending
@@ -97,7 +99,7 @@ Plot 14, MIDC Industrial Area, Nagpur 440016
 - A-401: quantity is stated in 'boxes' but the price sheet sells per '1000 pcs'. The line is held back from pricing until the basis is confirmed.
 - A-402: quantity is stated in 'boxes' but the price sheet sells per '1000 pcs'. The line is held back from pricing until the basis is confirmed.
 - A-402: ordered 20.0, free stock 18 — partial supply and lead time must be confirmed.
-- Order value fell below the first non-zero discount slab; no discount applied.
+- No discount slab was reached; no discount applied.
 - Freight of INR 2,500.00 applied (below free-freight threshold).
 - Stock shortfall on A-402 — needs supply confirmation and an approval decision.
 - New customer with no verified credit — advance terms apply until the credit check clears.

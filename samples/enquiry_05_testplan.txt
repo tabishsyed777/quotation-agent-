@@ -1,0 +1,10 @@
+From: Meera Joshi
+Company: Test Customer Pvt Ltd
+Email: purchase@testcustomer.in
+
+Please quote:
+- 500 pcs Hex Bolt M8
+- 100 pcs Hex Nut M8
+
+Delivery address: Nagpur
+Required by: 30/12/2026

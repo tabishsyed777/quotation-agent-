@@ -12,7 +12,7 @@
   "locale": "[en-IN]",
   "quote_number_format": "{prefix}-{yyyy}{mm}-{seq:04d}",
   "discount": {
-    "basis": "order_value",
+    "basis": "[line_value | order_value | line_quantity]",
     "slabs": [
       { "min_value": 0, "max_value": null, "percent": 0 }
     ],

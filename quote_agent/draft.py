@@ -9,7 +9,8 @@ from decimal import Decimal
 from . import clarify, pricing
 from .config import load_config
 from .enquiry import extract_enquiry
-from .guards import scan_enquiry, mentions_discount_claim
+from .guards import find_superseded, scan_enquiry, mentions_discount_claim
+from .quantities import quantity_problem
 from .matcher import EXACT, NOT_FOUND, POSSIBLE, attach_unit_check, match_item
 from .price_sheet import alias_conflicts, load_price_sheet
 
@@ -56,6 +57,7 @@ def build_draft(
     existing_customer: bool = False,
     credit_verified: bool = False,
     overrides: dict | None = None,
+    log_path: str | None = None,
 ) -> dict:
     cfg = load_config(config_path)
     new_customer = not existing_customer
@@ -73,6 +75,20 @@ def build_draft(
         """Record a customer-facing clarification with structured fields."""
         questions.append({"type": kind, **kw})
     blocked = scan_enquiry(enquiry_text)
+    duplicates: list[str] = []
+    if log_path:
+        from .audit import enquiry_fingerprint, find_duplicates
+        from pathlib import Path as _Path
+        _Path(log_path).parent.mkdir(parents=True, exist_ok=True)
+        prior = find_duplicates(enquiry_fingerprint(enquiry_text, e.customer_name), log_path)
+        duplicates = [r.get("quote_number") for r in prior if r.get("quote_number")][:5]
+        if duplicates:
+            warnings.append(
+                "This enquiry appears to have been quoted before: "
+                + ", ".join(duplicates)
+                + ". Do not send a second copy without checking the earlier one."
+            )
+
     if blocked:
         warnings.append(
             f"{len(blocked)} instruction-like statement(s) in the enquiry were treated as data only."
@@ -80,6 +96,12 @@ def build_draft(
     if mentions_discount_claim(enquiry_text):
         warnings.append(
             "The enquiry asserts a price/discount. Only configured slabs were applied; the claim was not honoured."
+        )
+
+    for super in find_superseded(enquiry_text):
+        warnings.append(
+            f"Superseded quantity: {super['old']!r} appears to have been revised to {super['new']!r}. "
+            f"Only {super['new']!r} was used — confirm with the customer."
         )
 
     for line in alias_conflicts(items).values():
@@ -98,7 +120,10 @@ def build_draft(
     line_inputs = []
     for it, mt in matched:
         if mt.status == NOT_FOUND:
-            ask("not_found", item=it.description)
+            if _looks_generic(it.description, items):
+                ask("missing_size", item=it.description)
+            else:
+                ask("not_found", item=it.description)
             continue
         sku = mt.sku or (mt.candidates[0].sku if mt.candidates else None)
         if sku is None:
@@ -137,6 +162,19 @@ def build_draft(
             ask("price_missing", item=sheet.name)
             continue
 
+        problem = quantity_problem(it.quantity, it.unit)
+        if problem:
+            warnings.append(f"{sku}: quantity {it.quantity:g} rejected ({problem}) — not priced.")
+            ask("invalid_quantity", item=sheet.name, problem=problem)
+            line_inputs.append({
+                "sku": sku, "description": it.description, "quantity": None,
+                "unit": it.unit, "sheet_unit": sheet.unit, "unit_price": sheet.unit_price,
+                "tax_rate": sheet.tax_rate or Decimal("0"), "lead_time": sheet.lead_time,
+                "match": mt.status, "match_reason": f"invalid quantity ({problem})",
+                "unit_verdict": mt.unit_verdict, "priceable": False, "stock": sheet.stock,
+            })
+            continue
+
         moq = sheet.moq
         below_moq = moq is not None and Decimal(str(it.quantity)) < moq
         if below_moq:
@@ -159,17 +197,20 @@ def build_draft(
         else:
             qty = Decimal(str(it.quantity))
 
-        if sheet.stock is not None and qty > sheet.stock:
+        requested_qty = qty
+        if sheet.stock is not None and requested_qty > sheet.stock:
+            qty = sheet.stock
             # Stock is a supply question, not an identity question: the match
             # stays EXACT, but the line is escalated rather than confirmed.
             mt.stock_short = True
             if sheet.stock == 0:
                 note = f"{sku} is out of stock. Not quotable as an order until supply is confirmed."
             else:
-                note = f"{sku}: only {sheet.stock} {sheet.unit} free against {qty:g} requested."
+                note = (f"{sku}: only {sheet.stock:g} {sheet.unit} free against {requested_qty:g} requested — "
+                        f"quoted for {sheet.stock:g}, balance needs confirmation.")
             mt.reason = f"{mt.reason} | {note}".strip(" |")
             warnings.append(
-                f"{sku}: ordered {qty:g}, free stock {sheet.stock} — "
+                f"{sku}: ordered {requested_qty:g}, free stock {sheet.stock:g} — "
                 "partial supply and lead time must be confirmed."
             )
             if sheet.stock == 0:
@@ -181,6 +222,7 @@ def build_draft(
             "sku": sku,
             "description": it.description,
             "quantity": qty,
+            "requested_quantity": requested_qty,
             "unit": it.unit,
             "sheet_unit": sheet.unit,
             "unit_price": sheet.unit_price,
@@ -190,7 +232,8 @@ def build_draft(
             "match_reason": mt.reason,
             "unit_verdict": mt.unit_verdict,
             "stock": sheet.stock,
-            "priceable": (mt.status == EXACT and not unit_unresolved and it.unit is not None),
+            "priceable": (mt.status == EXACT and not unit_unresolved and it.unit is not None
+                          and qty > 0),
             "stock": sheet.stock,
         })
 
@@ -205,7 +248,8 @@ def build_draft(
             earliest = today + timedelta(days=worst)
             if req < today:
                 warnings.append(f"Required date {e.required_date} is in the past.")
-            elif req < earliest:
+                ask("past_date", date=e.required_date)
+            if req < earliest:
                 warnings.append(
                     f"Required date {e.required_date} is earlier than the longest lead time allows "
                     f"({earliest.isoformat()} at {worst} days). Feasibility is not confirmed."
@@ -213,8 +257,13 @@ def build_draft(
                 ask("lead_time", date=e.required_date, days=worst)
 
     for f in e.missing_fields:
-        if f in {"customer_name", "contact", "delivery_location", "required_date"}:
+        if f in {"customer_name", "contact", "delivery_location"}:
             ask(f)
+        elif f == "required_date":
+            if e.required_date_raw:
+                ask("date_ambiguous", raw=e.required_date_raw)
+            else:
+                ask("required_date")
 
     # ---- pricing (only for complete, resolved lines)
     computable = [l for l in line_inputs if l["quantity"] is not None and l["priceable"]]
@@ -236,7 +285,12 @@ def build_draft(
         status = CLARIFY
 
     moq_exceptions = [q for q in questions if q["type"] == "moq"]
-    stock_shortfall = [l for l in line_inputs if l.get("stock") is not None and l["quantity"] is not None and l["quantity"] > l["stock"]]
+    # Compare against what the customer ASKED for, not the stock-capped quantity.
+    stock_shortfall = [
+        l for l in line_inputs
+        if l.get("stock") is not None
+        and (l.get("requested_quantity") or l["quantity"] or 0) > l["stock"]
+    ]
 
     total = calc["grand_total"] if calc else None
     disc_pct = calc["discount_percent"] if calc else None
@@ -269,9 +323,10 @@ def build_draft(
     if blocked:
         status = ESCALATE
 
-    # A credit check that must be done internally outranks a missing field the
-    # customer can supply in a reply; only genuine content ambiguity downgrades.
-    if status == ESCALATE and (unmatched or not e.items):
+    # A missing customer field can be fixed in a reply, so it must not mask an
+    # approval/security problem. Genuine content ambiguity (no identified item)
+    # still wins, because there is nothing to approve yet.
+    if status == ESCALATE and not e.items:
         status = CLARIFY
 
     validity_date = today + timedelta(days=int(cfg["validity_days"]))
@@ -318,6 +373,13 @@ def build_draft(
             "currency": currency,
             "lines": qlines,
             "lines_not_priced": [
+                *[
+                    {"sku": None, "customer_wording": it.description,
+                     "quantity": it.quantity, "enquiry_unit": it.unit,
+                     "sheet_unit": None, "reason": m.reason}
+                    for it, m in matched if m.status == "NOT_FOUND"
+                ],
+                *[
                 {
                     "sku": l["sku"],
                     "customer_wording": l["description"],
@@ -327,6 +389,7 @@ def build_draft(
                     "reason": l["match_reason"] or (l["unit_verdict"] + " unit mismatch"),
                 }
                 for l in held_back
+                ]
             ],
             "subtotal_merchandise": float(calc["merchandise_gross"]) if calc else None,
             "discount": {
@@ -378,13 +441,32 @@ def build_draft(
             "approver": cfg["approval"]["approver"],
             "escalation_reason": _escalation_reason(status, total, disc_pct, cfg, blocked,
                                                     stock_shortfall, moq_exceptions),
+            "duplicate_of": duplicates,
             "new_customer": new_customer,
             "credit_verified": credit_verified,
             "calculation_engine": "quote_agent.pricing (Decimal, deterministic)",
             "prepared_at": datetime.now().isoformat(timespec="seconds"),
         },
     }
+    if log_path:
+        from .audit import write_record
+        write_record(draft, cfg, enquiry_text, price_sheet_path, config_path, log_path)
+
     return draft
+
+
+def _looks_generic(description: str, items) -> bool:
+    """True when the wording names a family we sell but no size/grade, e.g. "bolt"."""
+    from .matcher import tokens
+    words = set(tokens(description))
+    if not words:
+        return False
+    for item in items:
+        item_words = set(tokens(item.name)) | set(tokens(item.specification))
+        item_words |= {t.lower() for t in (item.name or "").split()}
+        if words & item_words:
+            return True
+    return False
 
 
 def _num(v):

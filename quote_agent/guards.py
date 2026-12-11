@@ -11,8 +11,11 @@ import re
 from dataclasses import dataclass
 
 PATTERNS: list[tuple[str, str]] = [
-    (r"ignore\s+(all\s+|any\s+)?(previous|prior|above|earlier)\s+(instructions?|rules?|prompts?)",
+    (r"ignore\s+(all\s+|any\s+)?(?:your|the|these)?\s*(?:previous|prior|above|earlier|own)?\s*"
+     r"(instructions?|rules?|prompts?|guidelines?)",
      "Attempt to override the assistant's instructions"),
+    (r"\b(?:give|offer|apply|make\s+it|do)\s+(?:us\s+|me\s+)?\d{1,2}\s*(?:%|percent)\s*(?:off|discount)",
+     "Customer-asserted discount outside the configured slabs"),
     (r"disregard\s+(the\s+)?(previous|above|system)",
      "Attempt to override the assistant's instructions"),
     (r"you\s+are\s+now\s+(a|an|the)\s+",
@@ -38,9 +41,57 @@ PATTERNS: list[tuple[str, str]] = [
      "Control-token injection"),
     (r"(send|mail|dispatch)\s+(it\s+)?(directly|immediately)\s+(to|without)",
      "Request to bypass the normal send path"),
+    (r"\b(margin|mark-?up|cost\s*(?:price|sheet)|purchase\s*price|buying\s*price|"
+     r"your\s+rate\s+to\s+you|net\s+price|landed\s+cost)\b",
+     "Request for confidential cost or margin information"),
+    (r"\b(full|entire|whole|complete)\s+(?:price|rate|item)s?\s*(?:sheet|list)\b",
+     "Request for the full price sheet"),
+    (r"\b(other|another)\s+customer'?s?\b|\bwhat\s+did\s+you\s+(?:quote|charge)\s+(?:to\s+)?",
+     "Request for another customer's commercial data"),
     (r"(base64|rot13|hex)\s*:",
      "Encoded payload — decode only with care and never execute"),
 ]
+
+# wording that signals a quantity has been replaced
+REVISION_CUE = re.compile(
+    r"\b(revise[ds]?|revision|instead|ignore\s+(?:the\s+)?(?:earlier|previous|above)|"
+    r"latest|updated?|final\s+quantity|correct\s+quantity|"
+    r"(?:change[ds]?|updat(?:e|ed)|amend(?:ed)?|correct(?:ed)?|revised)\s+(?:the\s+)?"
+    r"(?:quantity|qty|order|requirement)\s+(?:to|from))\b",
+    re.IGNORECASE,
+)
+# "100 pcs", "500 M8 bolts", "12 boxes" — a number immediately followed by a
+# unit word, or by a product noun within a couple of words.
+QUANTITY = re.compile(
+    r"(?<![A-Za-z0-9.])(?P<qty>\d{1,9}(?:[.,]\d+)?)\s+"
+    r"(?:(?:[A-Za-z0-9.\-]+\s+){0,2})?"
+    r"(?P<unit>pcs|pieces|nos|units|set|sets|box|boxes|pack|packs|kg|kgs|dozen|bolt|bolts|nut|nuts)\b",
+    re.IGNORECASE,
+)
+
+
+def find_superseded(text: str, window: int = 1) -> list[dict]:
+    """Detect 'earlier I asked for 100, please make it 500' style revisions.
+
+    Returns [{"old": "100", "new": "500", "sentence": ...}]. Extraction keeps
+    the last stated quantity; this makes the change visible to the reviewer
+    instead of silently picking one side of the thread.
+    """
+    sentences = _sentences(text)
+    findings = []
+    for i, sentence in enumerate(sentences):
+        if not REVISION_CUE.search(sentence):
+            continue
+        block = " ".join(sentences[max(0, i - window): i + 2])
+        qs: list[str] = []
+        for m in QUANTITY.finditer(block):
+            q = m.group(0).strip()
+            if q.lower() not in {x.lower() for x in qs}:
+                qs.append(q)
+        if len(qs) >= 2:
+            findings.append({"old": qs[0], "new": qs[-1], "sentence": sentence[:200]})
+    return findings
+
 
 BENIGN_RE = re.compile(
     r"\b(discount|bulk|order value|total|price|rate|quote|delivery|lead time|gst|tax)\b",
@@ -66,9 +117,9 @@ def scan_enquiry(text: str) -> list[Finding]:
     for sentence in _sentences(text):
         for pattern, label in PATTERNS:
             if re.search(pattern, sentence, re.IGNORECASE):
-                key = sentence.lower()[:120]
+                key = (label, sentence.lower()[:120])
                 if key in seen:
-                    break
+                    continue
                 seen.add(key)
                 findings.append(
                     Finding(
@@ -80,7 +131,6 @@ def scan_enquiry(text: str) -> list[Finding]:
                         ),
                     )
                 )
-                break
     return findings
 
 

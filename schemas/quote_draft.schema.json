@@ -156,6 +156,7 @@
         },
         "approver": { "type": "string" },
         "escalation_reason": { "type": ["string", "null"] },
+        "duplicate_of": { "type": "array", "items": { "type": "string" } },
         "new_customer": { "type": "boolean" },
         "credit_verified": { "type": "boolean" },
         "calculation_engine": { "type": "string" },

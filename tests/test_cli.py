@@ -36,10 +36,10 @@ class TestCLI(unittest.TestCase):
             self.assertIn("READY FOR REVIEW", r.stderr)
             self.assertEqual(r.returncode, 0)
 
-    def test_clarification_exit_code_is_nonzero(self):
+    def test_non_ready_exit_code_is_nonzero(self):
         r = run("quote", "--enquiry", "samples/enquiry_01_email.txt")
         self.assertEqual(r.returncode, 1)
-        self.assertIn("NEEDS CLARIFICATION", r.stderr)
+        self.assertRegex(r.stderr, "NEEDS CLARIFICATION|ESCALATE")
 
 
 if __name__ == "__main__":

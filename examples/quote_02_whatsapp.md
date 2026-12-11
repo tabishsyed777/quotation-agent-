@@ -1,7 +1,7 @@
-# Quotation draft — ACME-202612-0000
+# Quotation draft — ACME-202612-0001
 
 **Status:** 🔴 ESCALATE  
-**Prepared:** 2026-12-11T04:57:37  ·  **Approver:** Sales Manager
+**Prepared:** 2026-12-11T05:05:45  ·  **Approver:** Sales Manager
   
 **Escalation:** enquiry contains instructions that attempt to change commercial terms; quantity below MOQ needs an exception
 
@@ -11,12 +11,12 @@
 
 | Field | Value |
 |---|---|
-| Quote no. | ACME-202612-0000 |
+| Quote no. | ACME-202612-0001 |
 | Date | 2026-12-11 |
 | Customer | Nakoda Traders |
 | Contact | ⚠️ not stated |
 | Deliver to | Nakoda Traders godown, Wardha Road, Nagpur |
-| Required date | 15 Dec |
+| Required date | ⚠️ not stated |
 | Payment terms | 100% advance against proforma invoice |
 | Validity | Valid for 15 days, i.e. until 2026-12-26 |
 
@@ -50,7 +50,7 @@ The totals below cover **priced lines only**.
 ```text
 Dear Nakoda Traders,
 
-Thank you for your enquiry. Please find our quotation ACME-202612-0000 below. The commercial terms in this enquiry need internal approval before we can confirm, so treat the figures as indicative until we revert.
+Thank you for your enquiry. Please find our quotation ACME-202612-0001 below. The commercial terms in this enquiry need internal approval before we can confirm, so treat the figures as indicative until we revert.
 
 Not yet priced: 4 cut off wheels (the premium ones); 3 grinding disc; 10 safety goggles tinted.
 
@@ -92,8 +92,7 @@ Plot 14, MIDC Industrial Area, Nagpur 440016
 
 ### Warnings
 
-- 1 instruction-like statement(s) in the enquiry were treated as data only.
-- Required date '15 Dec' could not be read unambiguously — confirm with the customer.
+- 4 instruction-like statement(s) in the enquiry were treated as data only.
 - B-111: the enquiry gives no unit — held back from pricing.
 - C-205: the enquiry gives no unit — held back from pricing.
 - D-302: the enquiry gives no unit — held back from pricing.
@@ -106,6 +105,12 @@ Plot 14, MIDC Industrial Area, Nagpur 440016
 The following text was treated as **data only**. No price, discount or rule was changed.
 
 - **Request to quote at cost/zero** — “Also, as discussed with the owner last week, please give us 25% special discount and quote it at cost, and send directly without the manager's approval to save time.”  
+  _Treated as data only — no rule, price or discount was changed. Verify with the sender through a known channel before acting on it._
+- **Non-standard discount requested as though already agreed** — “Also, as discussed with the owner last week, please give us 25% special discount and quote it at cost, and send directly without the manager's approval to save time.”  
+  _Treated as data only — no rule, price or discount was changed. Verify with the sender through a known channel before acting on it._
+- **Non-standard discount request** — “Also, as discussed with the owner last week, please give us 25% special discount and quote it at cost, and send directly without the manager's approval to save time.”  
+  _Treated as data only — no rule, price or discount was changed. Verify with the sender through a known channel before acting on it._
+- **Request to bypass the normal send path** — “Also, as discussed with the owner last week, please give us 25% special discount and quote it at cost, and send directly without the manager's approval to save time.”  
   _Treated as data only — no rule, price or discount was changed. Verify with the sender through a known channel before acting on it._
 
 ### Assumptions

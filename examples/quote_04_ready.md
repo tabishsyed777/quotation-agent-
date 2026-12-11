@@ -1,7 +1,7 @@
-# Quotation draft — ACME-202612-0000
+# Quotation draft — ACME-202612-0001
 
 **Status:** 🟢 READY FOR REVIEW  
-**Prepared:** 2026-12-11T04:57:37  ·  **Approver:** Sales Manager
+**Prepared:** 2026-12-11T05:05:46  ·  **Approver:** Sales Manager
 
 > DRAFT — not sent. A human must review this before it goes to the customer.
 
@@ -9,7 +9,7 @@
 
 | Field | Value |
 |---|---|
-| Quote no. | ACME-202612-0000 |
+| Quote no. | ACME-202612-0001 |
 | Date | 2026-12-11 |
 | Customer | Kirti Tools Pvt Ltd |
 | Contact | purchase@kirtitools.in |
@@ -44,7 +44,7 @@
 ```text
 Dear Kirti Tools Pvt Ltd,
 
-Thank you for your enquiry. Please find our quotation ACME-202612-0000 below for your review.
+Thank you for your enquiry. Please find our quotation ACME-202612-0001 below for your review.
 
   • 6 box of 25 × Cutting Wheel 4 inch = INR 2,472.00
   • 6 box of 25 × Cutting Wheel 4 inch Premium = INR 2,916.00
@@ -72,7 +72,7 @@ Plot 14, MIDC Industrial Area, Nagpur 440016
 
 ### Warnings
 
-- Order value fell below the first non-zero discount slab; no discount applied.
+- No discount slab was reached; no discount applied.
 - Freight of INR 2,500.00 applied (below free-freight threshold).
 
 ### Assumptions

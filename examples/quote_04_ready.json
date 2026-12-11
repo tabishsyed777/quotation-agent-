@@ -1,7 +1,7 @@
 {
   "A_status": "READY FOR REVIEW",
   "B_quote": {
-    "quote_number": "ACME-202612-0000",
+    "quote_number": "ACME-202612-0001",
     "date": "2026-12-11",
     "customer": {
       "name": "Kirti Tools Pvt Ltd",
@@ -69,14 +69,10 @@
     "lines_not_priced": [],
     "subtotal_merchandise": 8940.0,
     "discount": {
-      "basis": "order_value",
+      "basis": "line_quantity",
       "percent": 0.0,
       "amount": 0.0,
-      "slab": {
-        "min_value": 0,
-        "max_value": 50000,
-        "percent": 0
-      }
+      "slab": null
     },
     "freight": 2500.0,
     "freight_note": "below free-freight threshold",
@@ -98,7 +94,7 @@
     },
     "validity_text": "Valid for 15 days, i.e. until 2026-12-26"
   },
-  "C_covering_message": "Dear Kirti Tools Pvt Ltd,\n\nThank you for your enquiry. Please find our quotation ACME-202612-0000 below for your review.\n\n  • 6 box of 25 × Cutting Wheel 4 inch = INR 2,472.00\n  • 6 box of 25 × Cutting Wheel 4 inch Premium = INR 2,916.00\n  • 24 pieces × Safety Goggles Clear = INR 3,552.00\n\nEstimated order value: INR 13,499.20 (inclusive of tax) as per the attached draft.\nLead time: 1-2 days, 2-3 days.\nPayment terms: 30% advance, balance against delivery.\nThis quotation is valid until 2026-12-26.\n\nWarm regards,\nAcme Industrial Supplies\nPlot 14, MIDC Industrial Area, Nagpur 440016",
+  "C_covering_message": "Dear Kirti Tools Pvt Ltd,\n\nThank you for your enquiry. Please find our quotation ACME-202612-0001 below for your review.\n\n  • 6 box of 25 × Cutting Wheel 4 inch = INR 2,472.00\n  • 6 box of 25 × Cutting Wheel 4 inch Premium = INR 2,916.00\n  • 24 pieces × Safety Goggles Clear = INR 3,552.00\n\nEstimated order value: INR 13,499.20 (inclusive of tax) as per the attached draft.\nLead time: 1-2 days, 2-3 days.\nPayment terms: 30% advance, balance against delivery.\nThis quotation is valid until 2026-12-26.\n\nWarm regards,\nAcme Industrial Supplies\nPlot 14, MIDC Industrial Area, Nagpur 440016",
   "D_internal_notes": {
     "language": "en",
     "assumptions": [
@@ -155,15 +151,16 @@
     "clarification_findings": [],
     "clarification_lead_in": "Could you please confirm the following before we finalise the quotation?",
     "warnings": [
-      "Order value fell below the first non-zero discount slab; no discount applied.",
+      "No discount slab was reached; no discount applied.",
       "Freight of INR 2,500.00 applied (below free-freight threshold)."
     ],
     "blocked_instructions": [],
     "approver": "Sales Manager",
     "escalation_reason": null,
+    "duplicate_of": [],
     "new_customer": false,
     "credit_verified": true,
     "calculation_engine": "quote_agent.pricing (Decimal, deterministic)",
-    "prepared_at": "2026-12-11T04:57:37"
+    "prepared_at": "2026-12-11T05:05:46"
   }
 }

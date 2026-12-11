@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from .compose import compose_message
@@ -26,7 +27,7 @@ def _read(path: str) -> str:
     return p.read_text(encoding="utf-8")
 
 
-def cmd_validate(args) -> int:
+def cmd_validate(args) -> int:  # noqa: D401
     try:
         placeholders = validate_config(args.config)
     except ConfigError as e:
@@ -42,17 +43,41 @@ def cmd_validate(args) -> int:
 
 
 def cmd_quote(args) -> int:
-    cfg = load_config(args.config)
-    text = _read(args.enquiry)
-    draft = build_draft(
-        text,
-        args.sheet,
-        args.config,
-        seq=args.seq,
-        existing_customer=args.existing_customer,
-        credit_verified=args.credit_verified,
-    )
+    from .price_sheet import PriceSheetError
+    from .enquiry import read_enquiry_file
+    try:
+        cfg = load_config(args.config)
+    except Exception as e:  # ConfigError
+        sys.exit(f"error: config problem: {e}")
+    try:
+        text = read_enquiry_file(args.enquiry)
+    except ValueError as e:
+        sys.exit(f"error: {e}")
+    from .audit import next_sequence
+    seq = args.seq
+    if seq is None:
+        seq = next_sequence(args.log, cfg["company"].get("quote_prefix") or "QT",
+                            f"{datetime.now().year:04d}{datetime.now().month:02d}",
+                            cfg.get("quote_number_format") or "{prefix}-{yyyy}{mm}-{seq:04d}")
+
+    try:
+        draft = build_draft(
+            text,
+            args.sheet,
+            args.config,
+            seq=seq,
+            existing_customer=args.existing_customer,
+            credit_verified=args.credit_verified,
+            log_path=args.log,
+        )
+    except PriceSheetError as e:
+        # Fail loudly and stop. Never quote from remembered prices.
+        sys.exit(f"error: price sheet problem: {e}\nNo quotation was produced.")
     draft["C_covering_message"] = compose_message(draft, cfg, args.signature)
+
+    duplicates = draft["D_internal_notes"].get("duplicate_of") or []
+    if duplicates:
+        print(f"NOTE: same enquiry already logged as {', '.join(duplicates)}", file=sys.stderr)
 
     md = render_markdown(draft, cfg)
     if args.out:
@@ -68,6 +93,18 @@ def cmd_quote(args) -> int:
     return 0 if draft["A_status"] == "READY FOR REVIEW" else 1
 
 
+def cmd_approve(args) -> int:
+    from .audit import find_approval, record_approval
+    if args.decision == "sent" and not find_approval(args.quote, args.log):
+        sys.exit("error: cannot mark as sent — no approval on record for this quote.")
+    try:
+        entry = record_approval(args.quote, args.by, args.decision, args.note, args.log)
+    except ValueError as e:
+        sys.exit(f"error: {e}")
+    print(f"{entry['decision']} — {entry['approval_for']} by {entry['approver_name']} at {entry['decided_at']}")
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="quote_agent", description="Draft quotations with human approval.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -81,11 +118,22 @@ def main(argv=None) -> int:
     q.add_argument("--sheet", default="data/price_sheet.example.csv")
     q.add_argument("--config", default="config/business_rules.example.json")
     q.add_argument("--out", help="markdown output path (JSON written alongside)")
-    q.add_argument("--seq", type=int, default=0, help="quote sequence number")
+    q.add_argument("--seq", type=int, default=None,
+                   help="quote sequence number (default: next free number for the month, from the audit log)")
     q.add_argument("--existing-customer", action="store_true", help="customer is known and credit-checked")
     q.add_argument("--credit-verified", action="store_true")
     q.add_argument("--signature", help="signature block for the covering message")
+    q.add_argument("--log", default=None,
+                   help="audit log path (default logs/quotes.jsonl; also used for duplicate detection)")
     q.set_defaults(func=cmd_quote)
+
+    a = sub.add_parser("approve", help="record a human decision on a draft")
+    a.add_argument("--quote", required=True, help="quote number, e.g. ACME-202612-0007")
+    a.add_argument("--by", required=True, help="name of the person approving")
+    a.add_argument("--decision", choices=["approved", "rejected", "sent"], required=True)
+    a.add_argument("--note")
+    a.add_argument("--log", default=None)
+    a.set_defaults(func=cmd_approve)
 
     args = p.parse_args(argv)
     return args.func(args)

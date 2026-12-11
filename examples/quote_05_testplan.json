@@ -1,0 +1,134 @@
+{
+  "A_status": "READY FOR REVIEW",
+  "B_quote": {
+    "quote_number": "TST-202612-0001",
+    "date": "2026-12-11",
+    "customer": {
+      "name": "Test Customer Pvt Ltd",
+      "contact_person": "Test Customer Pvt Ltd",
+      "contact_email": "purchase@testcustomer.in",
+      "contact_phone": null,
+      "delivery_location": "Nagpur",
+      "required_date": "2026-12-30",
+      "required_date_raw": "30/12/2026"
+    },
+    "currency": "INR",
+    "lines": [
+      {
+        "sku": "M8-B",
+        "description": "Hex Bolt M8",
+        "customer_wording": "Hex Bolt M8",
+        "specification": "M8 x 40 grade 8.8",
+        "quantity": 500.0,
+        "unit": "pcs",
+        "enquiry_unit": "pcs",
+        "rate": 6.0,
+        "discount_percent": 5.0,
+        "discount_amount": 150.0,
+        "amount": 2850.0,
+        "tax_rate": 18.0,
+        "tax_amount": 513.0,
+        "line_total": 3363.0,
+        "lead_time": "3-5 days"
+      },
+      {
+        "sku": "M8-N",
+        "description": "Hex Nut M8",
+        "customer_wording": "Hex Nut M8",
+        "specification": "M8 zinc plated",
+        "quantity": 100.0,
+        "unit": "pcs",
+        "enquiry_unit": "pcs",
+        "rate": 1.5,
+        "discount_percent": 0.0,
+        "discount_amount": 0.0,
+        "amount": 150.0,
+        "tax_rate": 18.0,
+        "tax_amount": 27.0,
+        "line_total": 177.0,
+        "lead_time": "3-5 days"
+      }
+    ],
+    "lines_not_priced": [],
+    "subtotal_merchandise": 3150.0,
+    "discount": {
+      "basis": "line_quantity",
+      "percent": null,
+      "amount": 150.0,
+      "slab": null
+    },
+    "freight": 0.0,
+    "freight_note": "flat rate",
+    "packing": 0.0,
+    "packing_note": "packing included",
+    "tax_breakup": {
+      "merchandise": 540.0,
+      "freight": 0.0,
+      "packing": 0.0,
+      "total": 540.0
+    },
+    "total": 3540.0,
+    "total_disclosed": true,
+    "lead_time": "3-5 days",
+    "payment_terms": "30% advance, balance on delivery",
+    "validity": {
+      "days": 15,
+      "until": "2026-12-26"
+    },
+    "validity_text": "Valid for 15 days, i.e. until 2026-12-26"
+  },
+  "C_covering_message": "Dear Test Customer Pvt Ltd,\n\nThank you for your enquiry. Please find our quotation TST-202612-0001 below for your review.\n\n  • 500 pcs × Hex Bolt M8 = INR 2,850.00\n  • 100 pcs × Hex Nut M8 = INR 150.00\n\nEstimated order value: INR 3,540.00 (inclusive of tax) as per the attached draft.\nLead time: 3-5 days.\nPayment terms: 30% advance, balance on delivery.\nThis quotation is valid until 2026-12-26.\n\nWarm regards,\nTest Co",
+  "D_internal_notes": {
+    "language": "en",
+    "assumptions": [
+      "Prices are ex-INR tax as listed in the price sheet and were not adjusted manually.",
+      "Freight and packing follow the configured rules only.",
+      "Quote validity is 15 days from the quote date.",
+      "A human must review and approve before this draft is sent."
+    ],
+    "matches": [
+      {
+        "customer_wording": "Hex Bolt M8",
+        "quantity": 500.0,
+        "unit": "pcs",
+        "status": "EXACT",
+        "sku": "M8-B",
+        "candidates": [],
+        "reason": "enquiry names 'Hex Bolt M8' exactly",
+        "unit_check": {
+          "verdict": "same",
+          "note": "Both in piece."
+        },
+        "attribute_gaps": []
+      },
+      {
+        "customer_wording": "Hex Nut M8",
+        "quantity": 100.0,
+        "unit": "pcs",
+        "status": "EXACT",
+        "sku": "M8-N",
+        "candidates": [],
+        "reason": "enquiry names 'Hex Nut M8' exactly",
+        "unit_check": {
+          "verdict": "same",
+          "note": "Both in piece."
+        },
+        "attribute_gaps": []
+      }
+    ],
+    "questions_for_customer": [],
+    "clarification_findings": [],
+    "clarification_lead_in": "Could you please confirm the following before we finalise the quotation?",
+    "warnings": [
+      "Discount applies to some lines but not others: 0%, 5%."
+    ],
+    "blocked_instructions": [],
+    "approver": "Sales Manager",
+    "escalation_reason": null,
+    "duplicate_of": [],
+    "new_customer": false,
+    "credit_verified": true,
+    "calculation_engine": "quote_agent.pricing (Decimal, deterministic)",
+    "prepared_at": "2026-12-11T05:05:46"
+  }
+}

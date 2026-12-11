@@ -60,7 +60,10 @@ Each refusal is a code path with a test, not just an instruction:
 | Never convert units silently | `units.py` compares selling bases; a mismatch downgrades the match and the line is **not priced** |
 | Never substitute a "close enough" product | `matcher.py` returns `POSSIBLE` + candidates instead of picking one |
 | Never apply an unapproved discount | `pricing.py` only reads configured slabs; a discount the customer asserts is ignored and reported |
+| Never quote more than exists | requested quantity above stock is capped at the available quantity, and the shortfall escalates |
+| Never quote an invalid quantity | zero, negative and fractional-piece quantities are refused, not priced |
 | Arithmetic is never done by the model | `pricing.py`, `Decimal` throughout, tested to the paisa |
+| The same enquiry twice is caught | `audit.py` fingerprints each enquiry and flags a repeat |
 | The enquiry cannot change the rules | `guards.py` flags injections; any hit forces `ESCALATE` and the text is quoted verbatim to the reviewer |
 | No final total unless READY FOR REVIEW | `draft.py` sets `total_disclosed`; `render.py` hides the figure |
 | No cost, margins, or other customers | The covering message is built from a whitelist of fields (`compose.py`) |
@@ -184,10 +187,12 @@ data/price_sheet.example.csv      illustrative price sheet
 schemas/quote_draft.schema.json   output contract
 quote_agent/
   config.py     load + validate business rules
-  price_sheet.py CSV loader, alias-conflict detection
+  price_sheet.py CSV/XLSX loader, header auto-mapping, alias-conflict detection
   enquiry.py    extraction, date/language handling, grounding validation
   matcher.py    EXACT / POSSIBLE / NOT FOUND with reasons
   units.py      selling-basis comparison (never converts)
+  quantities.py "1k", "2 dozen", "1,00,000"; rejects zero/negative/fractional pieces
+  audit.py      append-only quote log, duplicate detection, approval records
   pricing.py    Decimal arithmetic, slabs, freight, tax, rounding
   guards.py     injection / price-tampering detection
   clarify.py    customer-facing questions, translated, no SKU codes
@@ -227,6 +232,41 @@ falls back to the deterministic parser. The model never touches money.
 
 Recommended deployment: deterministic path for numbers, model for reading messy
 prose, and a human for the send button.
+
+## Quality test plan
+
+The plan Arina is running exists as executable tests: `tests/test_plan.py`, one test
+class per section, named after the plan ID (`test_c1_...`, `test_p1a_...`).
+
+```bash
+make plan     # 39 plan cases
+make test     # everything (108 tests)
+```
+
+Plan fixtures (the answer to "use these illustrative values"):
+
+| File | Purpose |
+|---|---|
+| `data/price_sheet.testplan.csv` | M8 bolt ₹6, M8 nut ₹1.50, M10 bolt ₹9 |
+| `config/business_rules.testplan.json` | 5% from 500 pcs of a line, 18% tax, no freight, 2dp half-up |
+| `samples/enquiry_05_testplan.txt` | 500 bolts + 100 nuts (expects ₹3,540.00) |
+
+The review, including the nine cases that were failing and are now fixed, is in
+[`TEST_PLAN_REVIEW.md`](TEST_PLAN_REVIEW.md).
+
+## Audit log and approvals
+
+Every draft appends one JSON line to `logs/quotes.jsonl` (git-ignored) with the enquiry,
+the **prices actually used**, status, total, approver and timestamp. A repeat submission
+is flagged against the earlier quote number.
+
+```bash
+# a human records the decision; the agent cannot approve its own draft
+python3 -m quote_agent.cli approve --quote ACME-202612-0007 --by "Arina" --decision approved
+python3 -m quote_agent.cli approve --quote ACME-202612-0007 --by "Arina" --decision sent
+```
+
+`--decision sent` is refused unless an approval is already on record for that quote.
 
 ## Status semantics
 

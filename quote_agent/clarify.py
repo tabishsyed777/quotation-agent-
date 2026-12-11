@@ -74,6 +74,26 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "hi": "{date} तारीख निश्चित है या नहीं, क्योंकि हमारा लीड टाइम ऑर्डर की पुष्टि से {days} दिन है",
         "mr": "{date} तारीख निश्चित आहे का, कारण आमचा लीड टाइम ऑर्डरच्या पुष्टीपासून {days} दिवस आहे",
     },
+    "missing_size": {
+        "en": "the size and grade you need for “{item}” — we stock several, and we will not substitute one for another",
+        "hi": "“{item}” का साइज़ और ग्रेड — हमारे पास कई प्रकार हैं, और हम एक की जगह दूसरा नहीं देंगे",
+        "mr": "“{item}” चा आकार आणि ग्रेड — आमच्याकडे अनेक प्रकार आहेत, आणि आम्ही एकाच्या जागी दुसरे देत नाही",
+    },
+    "date_ambiguous": {
+        "en": "the exact date you need the goods — “{raw}” could be read as two different dates",
+        "hi": "माल किस तारीख तक चाहिए — “{raw}” को दो अलग तारीखों की तरह पढ़ा जा सकता है",
+        "mr": "माल कोणत्या तारखेपर्यंत हवा — “{raw}” दोन वेगळ्या तारखा म्हणून वाचले जाऊ शकते",
+    },
+    "past_date": {
+        "en": "a delivery date that is not in the past — {date} has already passed",
+        "hi": "डिलीवरी की तारीख जो बीत चुकी न हो — {date} बीत चुकी है",
+        "mr": "डिलिव्हरीची तारीख जी होऊन गेलेली नाही — {date} होऊन गेली आहे",
+    },
+    "invalid_quantity": {
+        "en": "a valid quantity for {item} — {problem} cannot be quoted",
+        "hi": "{item} की सही मात्रा — {problem} पर कोटेशन नहीं दिया जा सकता",
+        "mr": "{item} चे योग्य प्रमाण — {problem} वर कोटेशन देता येत नाही",
+    },
     "price_missing": {
         "en": "a price confirmation for {item}",
         "hi": "{item} के मूल्य की पुष्टि",

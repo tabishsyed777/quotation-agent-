@@ -83,7 +83,8 @@ def render_markdown(draft: dict, cfg: dict) -> str:
     out.append("")
     total_rows = [
         ("Merchandise (before discount)", q["subtotal_merchandise"]),
-        (f"Discount ({q['discount']['percent']}% on {q['discount']['basis']})" if q["discount"]["percent"]
+        (f"Discount ({q['discount']['percent']:g}% on {q['discount']['basis']})" if q["discount"]["percent"]
+         else "Discount (per-line slabs, see line items)" if (q["discount"]["amount"] or 0) > 0
          else "Discount (no slab reached)", q["discount"]["amount"]),
         ("Freight", q["freight"]),
         ("Packing", q["packing"]),
