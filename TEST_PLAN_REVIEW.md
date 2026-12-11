@@ -237,8 +237,30 @@ Two notes on reading this table, because both matter:
 - Calendar-day lead times ("2 weeks") are unaffected, as they should be.
 
 The shipped configs are Monday–Friday with **no holidays**, because only you know your
-own calendar. The placeholders `[DAYS]` and `[LIST]` in the request arrived empty, so
-these are defaults, not your calendar — please send the real values and I will set them.
+own calendar. The blanks in the request (`______`) arrived empty twice, so these are
+defaults, not your calendar. They are marked `UNSET` in the config itself and the tool
+reports a **coverage gap** for 2026 and 2027 while no holidays are listed.
+
+Inspect the calendar in force — this is the authoritative answer to "what will the tool
+use?", rather than a claim in a document:
+
+```bash
+python -m quote_agent.cli calendar --config config/business_rules.json --dates 2026
+```
+
+Current output:
+
+```
+Working calendar for business_rules.testplan.json
+  Working days: Monday, Tuesday, Wednesday, Thursday, Friday (5 of 7)
+  Weekly offs:  Saturday, Sunday
+  Holidays:     none configured
+  Coverage gap: no holiday dates configured for 2026, 2027. Any working-day
+                lead time landing on a public holiday will be wrong.
+```
+
+**This is not your calendar.** If Saturday is a working day, or 15 August is a holiday,
+every working-day lead time is currently too optimistic. Two lines of config fix it.
 
 ## 5. Changes this plan caused (detail)
 

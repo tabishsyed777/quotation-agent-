@@ -11,6 +11,7 @@ from quote_agent.leadtime import (
     WorkCalendar,
     add_working_days,
     calendar_from_config,
+    describe_calendar,
     parse_holiday,
     parse_holidays,
     parse_lead_time,
@@ -202,6 +203,41 @@ class TestWorkingCalendar(unittest.TestCase):
         p = parse_lead_time("2 weeks")
         holiday = WorkCalendar(holidays=parse_holidays(["2026-12-25"]))
         self.assertEqual(p.earliest_date(TODAY, holiday), date(2026, 12, 25))
+
+
+class TestDescribe(unittest.TestCase):
+    """What `calendar --config` prints must be a true description of the calendar."""
+
+    def test_default_says_weekends_off_and_no_holidays(self):
+        lines = "\n".join(describe_calendar(WorkCalendar()))
+        self.assertIn("Weekly offs:  Saturday, Sunday", lines)
+        self.assertIn("Holidays:     none configured", lines)
+
+    def test_six_day_week_lists_only_sunday_off(self):
+        cal = WorkCalendar(weekdays=parse_working_weekdays("Mon-Sat"))
+        lines = "\n".join(describe_calendar(cal))
+        self.assertIn("Weekly offs:  Sunday", lines)
+        self.assertNotIn("Saturday", lines.split("Holidays")[0].split("Weekly offs")[1])
+
+    def test_holidays_grouped_by_year_with_full_dates(self):
+        cal = WorkCalendar(holidays=parse_holidays(["2026-12-25", "2027-01-26"]))
+        lines = "\n".join(describe_calendar(cal))
+        self.assertIn("2026: 25 Dec (Friday)", lines)
+        self.assertIn("2027: 26 Jan (Tuesday)", lines)
+
+    def test_missing_year_is_reported_as_a_gap(self):
+        cal = WorkCalendar(holidays=parse_holidays(["2026-12-25"]))
+        lines = "\n".join(describe_calendar(cal, years=(2026, 2027)))
+        self.assertIn("no holiday dates configured for 2027", lines)
+
+    def test_no_gap_when_both_years_covered(self):
+        cal = WorkCalendar(holidays=parse_holidays(["2026-12-25", "2027-01-26"]))
+        lines = "\n".join(describe_calendar(cal, years=(2026, 2027)))
+        self.assertNotIn("Coverage gap", lines)
+
+    def test_every_day_working(self):
+        cal = WorkCalendar(weekdays=parse_working_weekdays([0, 1, 2, 3, 4, 5, 6]))
+        self.assertIn("every day is a working day", "\n".join(describe_calendar(cal)))
 
 
 class TestInDraft(unittest.TestCase):

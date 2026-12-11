@@ -58,7 +58,7 @@
   },
   "moq_policy": "escalate",
   "calendar": {
-    "_comment": "Days NOT listed in working_weekdays are weekly offs. Holidays may be \"YYYY-MM-DD\" or a yearless day and month such as \"26 January\". Left empty because only the company knows its own calendar.",
+    "_comment": "UNSET - awaiting the company calendar. Days NOT listed in working_weekdays are weekly offs. Holidays may be \"YYYY-MM-DD\" or a yearless day and month such as \"26 January\". Left empty because only the company knows its own calendar.",
     "working_weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
     "holidays": []
   },

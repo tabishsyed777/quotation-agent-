@@ -288,6 +288,19 @@ Both are configuration, not code (`config.calendar`):
 - `holidays` — `"YYYY-MM-DD"` is safest. A yearless day and month such as
   `"26 December"` applies to every year considered.
 
+Check what is actually in force at any time:
+
+```bash
+python -m quote_agent.cli calendar --config config/business_rules.json
+python -m quote_agent.cli calendar --config config/business_rules.json --dates 2026
+```
+
+It prints the working days, the weekly offs, every holiday grouped by year with its
+weekday, and — importantly — a **coverage gap** warning if a year has no holidays
+listed. `--dates 2026` adds a month-by-month grid where `W` is a working day and `·`
+is off. The shipped configs are deliberately marked `UNSET` until the company's real
+calendar is supplied: Monday–Friday with no holidays is a placeholder, not a decision.
+
 They only affect lead times quoted in **working days**; a "2 weeks" lead time is 14
 calendar days whatever the working week is. If the tool cannot read a weekday or a
 holiday it **refuses to start** rather than falling back silently, because a wrong

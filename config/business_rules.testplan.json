@@ -46,8 +46,9 @@
     "to": 0.01
   },
   "moq_policy": "escalate",
-  "_calendar_comment": "Working week and holidays. Set these to the company's real calendar; the tool uses Monday-Friday and no holidays until they are set.",
+  "_calendar_comment": "UNSET - awaiting the company calendar. Working week and holidays; the tool uses Monday-Friday with no holidays until they are set.",
   "calendar": {
+    "_comment": "UNSET - awaiting the company calendar. Days NOT listed in working_weekdays are weekly offs; holidays take YYYY-MM-DD or a yearless '26 December'. Monday-Friday with no holidays is used until they are set.",
     "working_weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
     "holidays": []
   }

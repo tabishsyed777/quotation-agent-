@@ -321,3 +321,32 @@ def calendar_from_config(cfg: dict, default_years=(2026, 2027)) -> WorkCalendar:
         weekdays=parse_working_weekdays(section.get("working_weekdays")),
         holidays=parse_holidays(section.get("holidays"), default_years),
     )
+
+
+def describe_calendar(cal: WorkCalendar, years=(2026, 2027)) -> list[str]:
+    """Human-readable summary of the calendar in force, one line per fact."""
+    off = [WEEKDAY_NAMES[i] for i in range(7) if i not in cal.weekdays]
+    on = [WEEKDAY_NAMES[i].capitalize() for i in range(7) if i in cal.weekdays]
+    lines = [
+        f"Working days: {', '.join(on)} ({len(cal.weekdays)} of 7)",
+        f"Weekly offs:  {', '.join(w.capitalize() for w in off) if off else 'none — every day is a working day'}",
+    ]
+    if not cal.holidays:
+        lines.append("Holidays:     none configured")
+    else:
+        by_year: dict[int, list[date]] = {}
+        for h in sorted(cal.holidays):
+            by_year.setdefault(h.year, []).append(h)
+        lines.append(f"Holidays:     {len(cal.holidays)} date(s)")
+        for year in sorted(by_year):
+            listed = ", ".join(f"{d.strftime('%d %b')} ({d.strftime('%A')})"
+                               for d in by_year[year])
+            lines.append(f"  {year}: {listed}")
+    missing = [y for y in years if y not in {h.year for h in cal.holidays}]
+    if missing:
+        lines.append(
+            f"Coverage gap: no holiday dates configured for "
+            f"{', '.join(str(y) for y in missing)}. "
+            "Any working-day lead time landing on a public holiday will be wrong."
+        )
+    return lines

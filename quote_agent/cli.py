@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from .compose import compose_message
@@ -39,6 +39,38 @@ def cmd_validate(args) -> int:  # noqa: D401
             print(f"  - {p}")
         return 1
     print("OK: config is valid and fully specified.")
+    return 0
+
+
+def cmd_calendar(args) -> int:
+    from .leadtime import calendar_from_config, describe_calendar
+    try:
+        cfg = load_config(args.config)
+    except Exception as e:  # ConfigError
+        sys.exit(f"error: config problem: {e}")
+    years = tuple(range(args.from_year, args.to_year + 1))
+    cal = calendar_from_config(cfg, default_years=years)
+    print(f"Working calendar for {Path(args.config).name}")
+    for line in describe_calendar(cal, years=years):
+        print(f"  {line}")
+    if args.dates:
+        print()
+        print("      " + " ".join(w[:1] for w in
+                                 ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]))
+        for month in range(1, 13):
+            first = date(args.dates, month, 1)
+            # indent so each column is a weekday; day 1 sits under its own day
+            cells = ["  "] * first.weekday()
+            day = 1
+            while True:
+                try:
+                    d = date(args.dates, month, day)
+                except ValueError:
+                    break
+                cells.append("W " if cal.is_working(d) else "· ")
+                day += 1
+            print(f"  {first.strftime('%b')} " + "".join(cells).rstrip())
+        print("  W = working day, · = off")
     return 0
 
 
@@ -128,6 +160,14 @@ def main(argv=None) -> int:
     q.add_argument("--log", default=None,
                    help="audit log path (default logs/quotes.jsonl; also used for duplicate detection)")
     q.set_defaults(func=cmd_quote)
+
+    c = sub.add_parser("calendar", help="show the working calendar in force")
+    c.add_argument("--config", required=True)
+    c.add_argument("--from-year", type=int, default=2026)
+    c.add_argument("--to-year", type=int, default=2027)
+    c.add_argument("--dates", type=int, metavar="YEAR",
+                   help="also print a month-by-month working/off grid for that year")
+    c.set_defaults(func=cmd_calendar)
 
     a = sub.add_parser("approve", help="record a human decision on a draft")
     a.add_argument("--quote", required=True, help="quote number, e.g. ACME-202612-0007")
