@@ -78,7 +78,8 @@ def render_markdown(draft: dict, cfg: dict) -> str:
         out.append("| Customer wording | Qty | Why it is held back |")
         out.append("|---|---:|---|")
         for l in q["lines_not_priced"]:
-            out.append(f"| {l['customer_wording']} | {l['quantity']:g} {l['enquiry_unit'] or ''} | {l['reason']} |")
+            qty = f"{l['quantity']:g}" if l.get("quantity") is not None else "⚠️ invalid"
+            out.append(f"| {l['customer_wording']} | {qty} {l['enquiry_unit'] or ''} | {l['reason']} |")
         out.append("")
         out.append("The totals below cover **priced lines only**.")
         out.append("")

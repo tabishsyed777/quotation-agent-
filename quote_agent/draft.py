@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from . import clarify, pricing
+from .leadtime import worst_lead_time
 from .config import load_config
 from .enquiry import extract_enquiry
 from .guards import find_superseded, scan_enquiry, mentions_discount_claim
@@ -37,14 +38,6 @@ def quote_number(cfg: dict, seq: int = 0, on: date | None = None) -> str:
     prefix = (cfg.get("company") or {}).get("quote_prefix") or "QT"
     return fmt.format(prefix=prefix, yyyy=f"{on.year:04d}", mm=f"{on.month:02d}",
                       dd=f"{on.day:02d}", seq=seq)
-
-
-def _lead_time_days(lead: str) -> int | None:
-    import re
-    nums = re.findall(r"\d+", lead or "")
-    if not nums:
-        return None
-    return int(nums[-1])
 
 
 def build_draft(
@@ -240,23 +233,32 @@ def build_draft(
         })
 
     # ---- required date vs lead time
+    lead = worst_lead_time([l["lead_time"] for l in line_inputs])
+    if line_inputs and not lead.resolved:
+        warnings.append(
+            f"Lead time is unclear ({lead.note}). No delivery date is promised; confirm before quoting."
+        )
+        ask("lead_time_unclear", raw=lead.raw or "blank")
+
     if e.required_date and line_inputs:
         try:
             req = datetime.strptime(e.required_date, "%Y-%m-%d").date()
         except ValueError:
             req = None
         if req:
-            worst = max((_lead_time_days(l["lead_time"]) or 0) for l in line_inputs) or 0
-            earliest = today + timedelta(days=worst)
             if req < today:
                 warnings.append(f"Required date {e.required_date} is in the past.")
                 ask("past_date", date=e.required_date)
-            if req < earliest:
-                warnings.append(
-                    f"Required date {e.required_date} is earlier than the longest lead time allows "
-                    f"({earliest.isoformat()} at {worst} days). Feasibility is not confirmed."
-                )
-                ask("lead_time", date=e.required_date, days=worst)
+            if lead.resolved:
+                earliest = lead.earliest_date(today)
+                if req < earliest:
+                    warnings.append(
+                        f"Required date {e.required_date} is earlier than the lead time allows "
+                        f"({earliest.isoformat()} from {lead.note}). Feasibility is not confirmed."
+                    )
+                    ask("lead_time", date=e.required_date, days=_describe_lead(lead))
+            # An unreadable lead time is already flagged above: we do not
+            # substitute a guess to make the date check pass.
 
     for f in e.missing_fields:
         if f in {"customer_name", "contact", "delivery_location"}:
@@ -466,6 +468,14 @@ def build_draft(
         write_record(draft, cfg, enquiry_text, price_sheet_path, config_path, log_path)
 
     return draft
+
+
+def _describe_lead(lead) -> str:
+    if lead.working_days is not None:
+        return f"{lead.working_days} working days"
+    if lead.days is not None:
+        return f"{lead.days} calendar days"
+    return "an unconfirmed lead time"
 
 
 def _looks_generic(description: str, items) -> bool:

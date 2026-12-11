@@ -394,7 +394,11 @@ def extract_enquiry(text: str, default_language: str = "en") -> Enquiry:
     return e
 
 
-SUPPORTED_TEXT_SUFFIXES = {".txt", ".md", ".eml", ".csv", ""}
+# Decision (merge review item 5): pasted text only. An .eml wrapper or a .csv of
+# message rows hides attachments and history, so it is not accepted either —
+# the user pastes the body.
+SUPPORTED_TEXT_SUFFIXES = {".txt", ".md", ""}
+REFUSED_WRAPPERS = {".eml": "an email export (it hides attachments and quoted history)"}
 UNSUPPORTED = {
     ".pdf": "PDF", ".jpg": "an image", ".jpeg": "an image", ".png": "an image",
     ".heic": "an image", ".docx": "a Word document", ".doc": "a Word document",
@@ -413,6 +417,11 @@ def read_enquiry_file(path: str | Path) -> str:
     if not p.exists():
         raise FileNotFoundError(f"enquiry not found: {path}")
     suffix = p.suffix.lower()
+    if suffix in REFUSED_WRAPPERS:
+        raise ValueError(
+            f"{p.name} is {REFUSED_WRAPPERS[suffix]}. Paste the message text instead. "
+            "No quotation was produced."
+        )
     if suffix in UNSUPPORTED:
         raise ValueError(
             f"{p.name} is {UNSUPPORTED[suffix]}, which this tool cannot read reliably. "
@@ -421,7 +430,22 @@ def read_enquiry_file(path: str | Path) -> str:
         )
     if suffix not in SUPPORTED_TEXT_SUFFIXES:
         raise ValueError(f"{p.name}: unsupported file type {suffix!r}. Paste the enquiry text instead.")
-    return p.read_text(encoding="utf-8", errors="replace")
+    text = p.read_text(encoding="utf-8", errors="replace")
+    return read_pasted_text(text)
+
+
+def read_pasted_text(text: str) -> str:
+    """Sanity-check pasted enquiry text. Empty or enormous pastes are refused."""
+    if not text or not text.strip():
+        raise ValueError("The enquiry text is empty. Paste the message body. "
+                         "No quotation was produced.")
+    if len(text) > 200_000:
+        raise ValueError(
+            f"The pasted text is {len(text):,} characters, which is too large for one "
+            "enquiry. Paste only the current message, not the whole thread. "
+            "No quotation was produced."
+        )
+    return text
 
 
 def validate_extraction(data: dict) -> tuple[dict, list[str]]:

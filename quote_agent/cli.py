@@ -44,13 +44,14 @@ def cmd_validate(args) -> int:  # noqa: D401
 
 def cmd_quote(args) -> int:
     from .price_sheet import PriceSheetError
-    from .enquiry import read_enquiry_file
+    from .enquiry import read_enquiry_file, read_pasted_text
     try:
         cfg = load_config(args.config)
     except Exception as e:  # ConfigError
         sys.exit(f"error: config problem: {e}")
     try:
-        text = read_enquiry_file(args.enquiry)
+        text = (read_pasted_text(sys.stdin.read()) if args.enquiry == "-"
+                else read_enquiry_file(args.enquiry))
     except ValueError as e:
         sys.exit(f"error: {e}")
     from .audit import next_sequence
@@ -114,7 +115,8 @@ def main(argv=None) -> int:
     v.set_defaults(func=cmd_validate)
 
     q = sub.add_parser("quote", help="draft a quotation from an enquiry")
-    q.add_argument("--enquiry", required=True, help="path to the customer enquiry text")
+    q.add_argument("--enquiry", required=True,
+                   help="path to the pasted enquiry text, or '-' to read a paste from stdin")
     q.add_argument("--sheet", default="data/price_sheet.example.csv")
     q.add_argument("--config", default="config/business_rules.example.json")
     q.add_argument("--out", help="markdown output path (JSON written alongside)")

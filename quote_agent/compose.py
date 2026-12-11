@@ -118,9 +118,13 @@ def compose_message(draft: dict, cfg: dict, company_signature: str | None = None
         parts.append(NOTE.get(lang, NOTE["en"])["shortage"])
     if q.get("lines_not_priced"):
         parts.append("")
+        def _describe(l):
+            if l.get("quantity") is None:
+                return f"{l['customer_wording']} (quantity not valid)"
+            return f"{_qty_phrase(l['quantity'], l['enquiry_unit'])} {l['customer_wording']}"
+
         parts.append(NOTE.get(lang, NOTE["en"])["held_back"].format(
-            items="; ".join(f"{_qty_phrase(l['quantity'], l['enquiry_unit'])} {l['customer_wording']}"
-                            for l in q["lines_not_priced"])))
+            items="; ".join(_describe(l) for l in q["lines_not_priced"])))
 
     parts.append("")
     if q["total_disclosed"]:

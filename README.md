@@ -60,7 +60,7 @@ Each refusal is a code path with a test, not just an instruction:
 | Never convert units silently | `units.py` compares selling bases; a mismatch downgrades the match and the line is **not priced** |
 | Never substitute a "close enough" product | `matcher.py` returns `POSSIBLE` + candidates instead of picking one |
 | Never apply an unapproved discount | `pricing.py` only reads configured slabs; a discount the customer asserts is ignored and reported |
-| Never rewrite the order | a quantity above stock is **not** reduced: the requested quantity is shown, the shortage is flagged, and the total is withheld (ESCALATE) |
+| Never rewrite the order or the enquiry | a quantity above stock is **not** reduced: the requested quantity is shown, the shortage is flagged, and the total is withheld (ESCALATE) |
 | Never quote an invalid quantity | zero, negative and fractional-piece quantities are refused, not priced |
 | Arithmetic is never done by the model | `pricing.py`, `Decimal` throughout, tested to the paisa |
 | The same enquiry twice is caught | `audit.py` fingerprints each enquiry and flags a repeat |
@@ -192,6 +192,7 @@ quote_agent/
   matcher.py    EXACT / POSSIBLE / NOT FOUND with reasons
   units.py      selling-basis comparison (never converts)
   quantities.py "1k", "2 dozen", "1,00,000"; rejects zero/negative/fractional pieces
+  leadtime.py   days, working days, weeks, months, ranges; unresolved when unclear
   audit.py      append-only quote log, duplicate detection, approval records
   pricing.py    Decimal arithmetic, slabs, freight, tax, rounding
   guards.py     injection / price-tampering detection
@@ -221,6 +222,8 @@ python3 -m quote_agent.cli quote --enquiry samples/enquiry_01_email.txt \
 
 Exit codes: `0` ready for review, `1` needs clarification / escalate (or config
 still a template), `2` config invalid. Status is always printed to stderr.
+
+Paste a message directly with `--enquiry -`; Ctrl-D ends the paste.
 
 ## LLM extraction (optional)
 
@@ -253,6 +256,34 @@ Plan fixtures (the answer to "use these illustrative values"):
 
 The review, including the nine cases that were failing and are now fixed, is in
 [`TEST_PLAN_REVIEW.md`](TEST_PLAN_REVIEW.md).
+
+## Lead times
+
+Lead time is printed on the quote verbatim and parsed for the date check
+(`quote_agent/leadtime.py`):
+
+| Sheet text | Meaning for the date check |
+|---|---|
+| `3-5 days` | 5 calendar days (longest end) |
+| `2 weeks` | 14 days |
+| `2-3 weeks` | 21 days (longest end) |
+| `1 month` | 31 days — the longest month, so no date is promised early |
+| `10 working days` | 10 working days, skipping weekends (and holidays if supplied) |
+| blank / `ships soon` / `5-3 days` | **unresolved** — flagged, and no delivery date is promised |
+
+The order date is the **quote date**, and a multi-line quote uses the **longest** lead
+time among its lines. An unreadable lead time is never treated as zero, and never
+substituted with a guess to make a date check pass.
+
+## What the tool will not read
+
+Enquiries are accepted as **pasted text** only: a `.txt` file, or `--enquiry -` to read a
+paste on stdin. PDFs, photos, Word files, spreadsheets and `.eml` email exports are
+refused with a reason, because half-reading an attachment is how a price from "the
+previous email" ends up on a quote.
+
+To change a quote, correct the enquiry and re-run it. Each run is a new draft, and the
+audit log keeps both, so the earlier version stays on file.
 
 ## Stock shortages
 

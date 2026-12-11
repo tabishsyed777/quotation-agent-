@@ -99,7 +99,7 @@ clarifying question, may pass before the feature exists · **FAIL** not met.
 | M3 | **PASS** | "10 pcs M10 bolt" never returns M8; ambiguity is surfaced as POSSIBLE |
 | M4 | **PASS** | "10 boxes" vs per-piece pricing → held back, unit question asked |
 | M5 | **PASS** | Below MOQ / above stock → warning + ESCALATE |
-| M6 | **FIXED** | The comparison now runs from the **quote date**, not from today's date, and "lead time" means the **longest** printed lead time among the quoted lines (a multi-line order ships when the slowest line is ready), parsed as the largest number in the sheet's text — "10-14 days" → 14. Earliest feasible date = quote date + that many days. An earlier version compared the required date against today, which is wrong for a quote dated in the past or for a lead time that runs from order confirmation. |
+| M6 | **FIXED** | Lead time is now parsed, not guessed: days, working days, weeks, months, ranges (longest end used) and blanks. "2 weeks" is 14 days, "2-3 weeks" is 21, "1 month" is 31 calendar days (the longest month, so no date is promised early), "10 working days" is 10 working days skipping weekends, and a blank is **unresolved** — flagged, with no date promised. An unreadable lead time is never treated as zero. |
 | M7 | **PASS** | Freight unresolved → total withheld, question asked |
 | M8 | **PASS** | Above threshold → ESCALATE, total hidden |
 
@@ -139,26 +139,44 @@ clarifying question, may pass before the feature exists · **FAIL** not met.
 
 ### Verdict roll-up (41 cases)
 
-| Category | Count |
+| | Count |
 |---|---:|
-| PASS on first run | 23 |
-| FIXED (failed, now fixed + regression test) | 11 |
-| PARTIAL | 1 |
-| PARTIAL → FIXED | 2 |
-| GAP (text only) | 1 |
-| FAIL as written | 1 |
-| VACUOUS → FIXED | 1 |
-| NOT RUN | 1 |
+| **Passing** — 23 passed on first run + 14 that failed and are now fixed | **37** |
+| **Not fully passing** — U3, U6, O5 | **3** |
+| **Not run** — O6 | **1** |
 | **Total** | **41** |
 
-In plain terms: **34 of 41 are now passing** (23 first-run + 11 fixed), **4 remain imperfect**
-(1 partial, 1 gap, 1 fail as written, 1 vacuous), and **1 was not run** (O6, which needs an
-agreed time budget). An earlier version of this review said "31 pass / 3 partial" — that did
-not reconcile with the 41 rows in the tables, which is what prompted this recount.
+The three that are not fully passing, and why each one is stated rather than argued away:
 
----
+| Case | Why it is not a pass |
+|---|---|
+| **U3** | Extraction and arithmetic are identical across en/hi/mr, and the covering message is templated in all three. Product names inside clarification questions are transcribed, not translated. A Hindi enquiry asking "which size of *bolt*" will contain English product words. |
+| **U6** | Attachments are **out of scope by decision** (see §4). The tool accepts pasted text only and refuses PDFs, images and email exports. That satisfies "or says it cannot", but it is a refusal, not a capability. |
+| **O5** | There is no edit function, **by decision** (see §4). Correcting a quote means editing the enquiry text and re-running it. That is the intended workflow, but a reviewer cannot change one line in place. |
 
-## 4. Corrections to this review
+O6 is not run because no response-time target has been agreed. An earlier version of this
+section said "31 pass / 3 partial", which did not reconcile with the 41 rows in the tables.
+
+## 4. Decisions taken (merge review items 5)
+
+**D1 — Pasted text only.** Enquiries are accepted as pasted text (a `.txt` file or
+`--enquiry -` on stdin). PDFs, images, Word files and spreadsheets are refused with a
+reason. Email exports (`.eml`) are refused as well: they carry attachments and quoted
+history that would need to be re-read and attributed, and half-reading them is how
+"the price was in the previous email" errors get in. Consequence: **U6 is a stated
+refusal, not a capability**; if attachment reading is a launch requirement, it needs its
+own scoping, including what happens to text the OCR gets wrong.
+
+**D2 — Editing a quote means correcting the enquiry and re-running it.** There is no
+in-place line editor. The quote is a function of (enquiry + sheet + rules), so a change
+is made at the source: edit the pasted enquiry, re-run, and the new draft is a new
+version. The audit log records both runs, so the earlier draft remains on file and the
+difference is traceable. Consequence: **O5 cannot be passed as written** ("reviewer
+edits a quantity, totals recalculate"). If reviewers need to adjust a quantity without
+touching the enquiry, that is a new feature with its own approval controls — a hand-edit
+that bypasses the enquiry is exactly the silent change the guardrails exist to stop.
+
+## 4a. Corrections to this review
 
 | Item | Was | Now |
 |---|---|---|
@@ -166,6 +184,32 @@ not reconcile with the 41 rows in the tables, which is what prompted this recoun
 | Order-value comparison for C5 | ₹6,916.50 | **₹6,894.15** (a plain error in arithmetic; the tool computes it, I typed it) |
 | Lead-time explanation | vague ("uses quote date + lead time") | stated precisely in the M6 row: quote date + the **longest** printed lead time across quoted lines, text parsed as its largest number |
 | C7 behaviour | quantity capped at stock | **no automatic reduction** (your instruction): requested quantity priced, shortage flagged, total withheld |
+
+## 4b. C1–C7, input to actual
+
+Run through the CLI with a complete dummy customer (name, email, phone, delivery
+address) so the calculation cases are not answered with a "missing contact" question.
+
+| ID | Input | Expected total | Actual total | Status | Verdict |
+|---|---|---|---|---|---|
+| C1 | 499 × Hex Bolt M8 @ ₹6 | ₹3,532.92 | **₹3,532.92** | READY FOR REVIEW | **PASS** |
+| C2 | 500 × Hex Bolt M8 | ₹3,363.00 | **₹3,363.00** | READY FOR REVIEW | **PASS** |
+| C3 | 501 × Hex Bolt M8 | ₹3,369.73 | **₹3,369.73** | READY FOR REVIEW | **PASS** |
+| C4 | 1,000 bolts + 1,000 nuts | ₹8,407.50 | **₹8,407.50** | READY FOR REVIEW | **PASS** |
+| C5 | 1,000 bolts + 100 nuts | ₹6,903.00 | **₹6,903.00** | READY FOR REVIEW | **PASS** |
+| C6 | 0 / −5 / 2.5 bolts | asks for a valid quantity | nothing priced, total shown as — | NEEDS CLARIFICATION | **PASS** |
+| C7 | 10,000,000 bolts | stock checked, escalate, no number errors | ₹67,260,000.00 computed but **withheld**; 100,000 in stock, short by 9,900,000 | ESCALATE | **PASS** |
+
+Two notes on reading this table, because both matter:
+
+- **C1–C5 only become READY because the dummy customer has every field.** Without a
+  contact number the same requests correctly return NEEDS CLARIFICATION — the totals are
+  still right. That is why the plan's "in stock and above MOQ" pre-condition needed
+  extending to contact details (Q4 in §2).
+- **C7 shows the computed total in the internal review view and withholds it from the
+  customer view** (`total_disclosed: false`, covering message carries no figure). The
+  expected result says "no number errors", not "no number computed"; the number is
+  returned for the approver only.
 
 ## 5. Changes this plan caused (detail)
 

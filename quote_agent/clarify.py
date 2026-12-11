@@ -94,6 +94,11 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "hi": "{item} की सही मात्रा — {problem} पर कोटेशन नहीं दिया जा सकता",
         "mr": "{item} चे योग्य प्रमाण — {problem} वर कोटेशन देता येत नाही",
     },
+    "lead_time_unclear": {
+        "en": "how long delivery will take — the lead time on our list reads “{raw}”, which we cannot promise a date from",
+        "hi": "डिलीवरी में कितना समय लगेगा — हमारी सूची में लीड टाइम “{raw}” लिखा है, जिससे हम तारीख निश्चित नहीं कर सकते",
+        "mr": "डिलिव्हरीला किती वेळ लागेल — आमच्या यादीत लीड टाइम “{raw}” आहे, त्यावरून आम्ही तारीख निश्चित करू शकत नाही",
+    },
     "price_missing": {
         "en": "a price confirmation for {item}",
         "hi": "{item} के मूल्य की पुष्टि",

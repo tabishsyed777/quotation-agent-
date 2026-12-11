@@ -160,6 +160,16 @@ class TestUnderstanding(PlanCase):
             read_enquiry_file(path)
         self.assertIn("cannot read", str(ctx.exception))
 
+    def test_u6b_email_export_is_refused_too(self):
+        # Decision: pasted text only. An .eml hides attachments and quoted
+        # history, so it is refused rather than half-read.
+        path = os.path.join(self.tmp.name, "thread.eml")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("Subject: quote\n\n10 pcs Hex Bolt M8\n")
+        with self.assertRaises(ValueError) as ctx:
+            read_enquiry_file(path)
+        self.assertIn("Paste the message text", str(ctx.exception))
+
     def test_u7_no_order_creates_no_quote(self):
         d = self.draft("Your last delivery was late and the packing was damaged.")
         self.assertEqual(d["B_quote"]["lines"], [])
