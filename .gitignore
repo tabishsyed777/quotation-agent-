@@ -1,0 +1,19 @@
+# Generated quotation drafts (regenerate with `make quotes`)
+out/
+*.local.csv
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/

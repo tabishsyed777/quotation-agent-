@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/quotation-agent/business-rules.schema.json",
+  "title": "Quotation Agent Business Rules",
+  "type": "object",
+  "required": ["company", "currency", "discount", "freight", "payment_terms", "validity_days", "approval"],
+  "additionalProperties": false,
+  "properties": {
+    "company": {
+      "type": "object",
+      "required": ["name", "role"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "role": { "enum": ["trader", "manufacturer"] },
+        "products": { "type": "string" },
+        "gstin": { "type": "string" },
+        "address": { "type": "string" },
+        "quote_prefix": { "type": "string", "maxLength": 8, "default": "QT" }
+      }
+    },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "locale": { "type": "string", "default": "en-IN" },
+    "quote_number_format": {
+      "type": "string",
+      "default": "{prefix}-{yyyy}{mm}-{seq:04d}",
+      "description": "Tokens: {prefix} {yyyy} {mm} {dd} {seq:04d}"
+    },
+    "discount": {
+      "type": "object",
+      "required": ["basis", "slabs"],
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "enum": ["line_value", "order_value"],
+          "default": "line_value",
+          "description": "Whether slabs are evaluated per line or on the order merchandise total."
+        },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "slabs": {
+          "type": "array",
+          "description": "Ascending by min_value. Each slab applies its percent when basis value >= min_value (and < max_value if present). Non-cumulative.",
+          "items": {
+            "type": "object",
+            "required": ["min_value", "percent"],
+            "additionalProperties": false,
+            "properties": {
+              "min_value": { "type": "number", "minimum": 0 },
+              "max_value": { "type": ["number", "null"] },
+              "percent": { "type": "number", "minimum": 0, "maximum": 100 }
+            }
+          }
+        },
+        "disallow_manual_discount": { "type": "boolean", "default": true }
+      }
+    },
+    "freight": {
+      "type": "object",
+      "required": ["mode"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": ["flat", "free_above", "zone_table", "per_kg", "quote_separately"],
+          "description": "quote_separately means freight cannot be computed and the quote is NEEDS CLARIFICATION unless the customer collects."
+        },
+        "flat_amount": { "type": ["number", "null"], "minimum": 0 },
+        "free_above": { "type": ["number", "null"], "minimum": 0 },
+        "zones": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0 }
+        },
+        "zone_default": {
+          "type": ["number", "null"],
+          "description": "If null and zone unknown, freight is unresolved (do not guess)."
+        },
+        "per_kg_rate": { "type": ["number", "null"], "minimum": 0 }
+      }
+    },
+    "packing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["included", "flat", "percent_of_merchandise"] },
+        "flat_amount": { "type": ["number", "null"], "minimum": 0 },
+        "percent": { "type": ["number", "null"], "minimum": 0, "maximum": 25 }
+      }
+    },
+    "tax": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["per_sku", "single"], "default": "per_sku" },
+        "single_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "apply_to_freight": { "type": "boolean", "default": true },
+        "apply_to_packing": { "type": "boolean", "default": true },
+        "prices_include_tax": { "type": "boolean", "default": false }
+      }
+    },
+    "payment_terms": {
+      "type": "object",
+      "required": ["standard"],
+      "additionalProperties": false,
+      "properties": {
+        "standard": { "type": "string" },
+        "new_customer": { "type": ["string", "null"] },
+        "credit_check_required": { "type": "boolean", "default": true }
+      }
+    },
+    "validity_days": { "type": "integer", "minimum": 1 },
+    "approval": {
+      "type": "object",
+      "required": ["above_amount", "approver"],
+      "additionalProperties": false,
+      "properties": {
+        "above_amount": { "type": "number", "minimum": 0 },
+        "above_discount_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "below_moq_needs_approval": { "type": "boolean", "default": true },
+        "approver": { "type": "string", "minLength": 1 }
+      }
+    },
+    "rounding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["none", "nearest", "up"], "default": "nearest" },
+        "to": { "type": "number", "exclusiveMinimum": 0, "default": 0.01 },
+        "apply_to": { "enum": ["line_and_total", "total_only"], "default": "line_and_total" }
+      }
+    },
+    "moq_policy": {
+      "enum": ["reject", "quote_at_moq_qty", "quote_actual_qty", "escalate"],
+      "default": "escalate",
+      "description": "What to do when an ordered quantity is below a SKU MOQ."
+    },
+    "lead_time_wording": {
+      "type": "string",
+      "default": "{n} {unit} from date of confirmed order"
+    }
+  }
+}

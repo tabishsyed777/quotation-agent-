@@ -1,0 +1,95 @@
+"""Command line entry point.
+
+  python -m quote_agent.cli validate --config config/business_rules.json
+  python -m quote_agent.cli quote --enquiry samples/enquiry_01_email.txt \
+      --sheet data/price_sheet.example.csv --config config/business_rules.example.json \
+      --out out/quote_01.md
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .compose import compose_message
+from .config import ConfigError, load_config, validate_config
+from .draft import build_draft
+from .render import render_markdown
+
+
+def _read(path: str) -> str:
+    p = Path(path)
+    if not p.exists():
+        sys.exit(f"error: file not found: {path}")
+    return p.read_text(encoding="utf-8")
+
+
+def cmd_validate(args) -> int:
+    try:
+        placeholders = validate_config(args.config)
+    except ConfigError as e:
+        print(f"INVALID: {e}")
+        return 2
+    if placeholders:
+        print("VALID structure, but still a template — fill these fields:")
+        for p in placeholders:
+            print(f"  - {p}")
+        return 1
+    print("OK: config is valid and fully specified.")
+    return 0
+
+
+def cmd_quote(args) -> int:
+    cfg = load_config(args.config)
+    text = _read(args.enquiry)
+    draft = build_draft(
+        text,
+        args.sheet,
+        args.config,
+        seq=args.seq,
+        existing_customer=args.existing_customer,
+        credit_verified=args.credit_verified,
+    )
+    draft["C_covering_message"] = compose_message(draft, cfg, args.signature)
+
+    md = render_markdown(draft, cfg)
+    if args.out:
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(md, encoding="utf-8")
+        out.with_suffix(".json").write_text(json.dumps(draft, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"wrote {out} and {out.with_suffix('.json')}")
+    else:
+        print(md)
+
+    print(f"\nSTATUS: {draft['A_status']}", file=sys.stderr)
+    return 0 if draft["A_status"] == "READY FOR REVIEW" else 1
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="quote_agent", description="Draft quotations with human approval.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    v = sub.add_parser("validate", help="validate a business-rules config")
+    v.add_argument("--config", required=True)
+    v.set_defaults(func=cmd_validate)
+
+    q = sub.add_parser("quote", help="draft a quotation from an enquiry")
+    q.add_argument("--enquiry", required=True, help="path to the customer enquiry text")
+    q.add_argument("--sheet", default="data/price_sheet.example.csv")
+    q.add_argument("--config", default="config/business_rules.example.json")
+    q.add_argument("--out", help="markdown output path (JSON written alongside)")
+    q.add_argument("--seq", type=int, default=0, help="quote sequence number")
+    q.add_argument("--existing-customer", action="store_true", help="customer is known and credit-checked")
+    q.add_argument("--credit-verified", action="store_true")
+    q.add_argument("--signature", help="signature block for the covering message")
+    q.set_defaults(func=cmd_quote)
+
+    args = p.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
