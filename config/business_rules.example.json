@@ -57,5 +57,10 @@
     "apply_to": "line_and_total"
   },
   "moq_policy": "escalate",
+  "calendar": {
+    "_comment": "Days NOT listed in working_weekdays are weekly offs. Holidays may be \"YYYY-MM-DD\" or a yearless day and month such as \"26 January\". Left empty because only the company knows its own calendar.",
+    "working_weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    "holidays": []
+  },
   "lead_time_wording": "{n} from date of confirmed order"
 }

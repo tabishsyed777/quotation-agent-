@@ -45,5 +45,10 @@
     "mode": "nearest",
     "to": 0.01
   },
-  "moq_policy": "escalate"
+  "moq_policy": "escalate",
+  "_calendar_comment": "Working week and holidays. Set these to the company's real calendar; the tool uses Monday-Friday and no holidays until they are set.",
+  "calendar": {
+    "working_weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    "holidays": []
+  }
 }

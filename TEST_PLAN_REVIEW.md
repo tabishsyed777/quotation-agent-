@@ -159,6 +159,11 @@ section said "31 pass / 3 partial", which did not reconcile with the 41 rows in 
 
 ## 4. Decisions taken (merge review items 5)
 
+**D0 — Lead-time conventions, approved.** A month counts as **31 days** (approved
+2026-12-11), so a date is never promised earlier than the longest possible month.
+Working-day lead times skip the company's weekly offs and holidays, which are now
+**configuration** rather than code (`config.calendar`).
+
 **D1 — Pasted text only.** Enquiries are accepted as pasted text (a `.txt` file or
 `--enquiry -` on stdin). PDFs, images, Word files and spreadsheets are refused with a
 reason. Email exports (`.eml`) are refused as well: they carry attachments and quoted
@@ -180,9 +185,9 @@ that bypasses the enquiry is exactly the silent change the guardrails exist to s
 
 | Item | Was | Now |
 |---|---|---|
-| Verdict counts | "31 pass, 3 partial" — did not reconcile with 41 rows | **23 pass · 11 fixed · 1 partial · 2 partial→fixed · 1 gap · 1 fail as written · 1 vacuous→fixed · 1 not run = 41** |
+| Verdict counts | "31 pass, 3 partial" — did not reconcile with 41 rows | **37 passing · 3 not fully passing (U3, U6, O5) · 1 not run (O6) = 41**; the 37 is 23 first-run passes + 14 fixed |
 | Order-value comparison for C5 | ₹6,916.50 | **₹6,894.15** (a plain error in arithmetic; the tool computes it, I typed it) |
-| Lead-time explanation | vague ("uses quote date + lead time") | stated precisely in the M6 row: quote date + the **longest** printed lead time across quoted lines, text parsed as its largest number |
+| Lead-time explanation | vague ("uses quote date + lead time"); the parser took the last number, so "2 weeks" meant 2 days | stated precisely in the M6 row, and the parser now reads units: days, working days, weeks, months, ranges (longest end), blanks. A month is **31 days** (approved). Unreadable text is flagged and no date is promised. |
 | C7 behaviour | quantity capped at stock | **no automatic reduction** (your instruction): requested quantity priced, shortage flagged, total withheld |
 
 ## 4b. C1–C7, input to actual
@@ -211,6 +216,30 @@ Two notes on reading this table, because both matter:
   expected result says "no number errors", not "no number computed"; the number is
   returned for the approver only.
 
+## 4c. Working week and holidays (configurable)
+
+`config.calendar` now drives every working-day calculation:
+
+```json
+"calendar": {
+  "working_weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+  "holidays": ["2026-01-26", "26 December"]
+}
+```
+
+- `working_weekdays` — any day **not** listed is a weekly off. Names, abbreviations,
+  numbers (`0` = Monday) and ranges (`"Mon-Sat"`) are accepted, so a six-day week is
+  one string.
+- `holidays` — `"YYYY-MM-DD"`, `"DD-MM-YYYY"`, or a yearless `"26 December"` that
+  applies to every year considered.
+- An unreadable weekday or holiday **stops the tool at config load**. Silently falling
+  back to Mon–Fri would issue wrong delivery dates, which is worse than not running.
+- Calendar-day lead times ("2 weeks") are unaffected, as they should be.
+
+The shipped configs are Monday–Friday with **no holidays**, because only you know your
+own calendar. The placeholders `[DAYS]` and `[LIST]` in the request arrived empty, so
+these are defaults, not your calendar — please send the real values and I will set them.
+
 ## 5. Changes this plan caused (detail)
 
 Each of these is a commit on the branch, with a test named after the plan ID
@@ -234,30 +263,26 @@ Each of these is a commit on the branch, with a test named after the plan ID
 
 ## 6. The 30-enquiry reconciliation (merge-checklist item 6)
 
-**Not done, and it cannot be done from inside this repository.** It needs your data:
+**Status: not run. Blocked on data, not on code.**
 
-1. the text of 30 real past enquiries, and
-2. the manual quote actually sent for each, and
-3. *the price sheet as it stood when each quote was made* — otherwise every difference
-   is just a price change since, and you will chase phantom defects; plus
-4. the rules in force at the time (slabs, freight, validity) as a config file.
+The comparison tool exists and is tested (`quote_agent/reconcile.py`, 8 tests):
+it compares the agent's draft against each manual quote on total, per-line quantity
+and rate, and status, and exits non-zero on any difference. It now also accepts a
+**per-case price sheet, per-case rules and the quote date**, so a pack spanning a
+price change can be judged fairly.
 
-The comparison tool now exists, so the work is filling in data rather than writing code:
+**What I need from you, and in what format, is now written out in
+`reconciliation/README.md`** — including one clearly marked dummy example
+(`R-DUMMY`, flagged as invented) that a test proves reconciles clean. That README is
+the specification; if any part of it does not match how your quotes are actually
+produced, tell me and I will change the format, not the data.
 
-```bash
-python -m quote_agent.reconcile --cases reconciliation/cases.csv \
-    --sheet data/price_sheet.<real>.csv --config config/business_rules.<real>.json \
-    --out reconciliation/report.json
-```
+The headline number the report will produce is **silent differences** — cases where
+the totals disagree and the agent flagged nothing. A difference the agent warned
+about before quoting is not a silent failure.
 
-It reports, per case: total difference, per-line quantity and rate differences, status
-differences, and everything the agent flagged. **Report flagged differences separately
-from silent ones** — a difference the agent warned about is a working guardrail; a
-difference it made silently is a defect. The second count is the launch number.
-
-Placeholders are deliberately empty; `reconciliation/cases.csv` has a header only.
-When you have the data, the report is one command and I will go through every
-difference with you.
+`reconciliation/cases.csv` remains a header with no rows. Inventing 30 enquiries would
+be precisely the fabrication this project is built to prevent.
 
 ## 7. What this plan should not be used to conclude
 

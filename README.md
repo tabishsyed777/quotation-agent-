@@ -271,6 +271,29 @@ Lead time is printed on the quote verbatim and parsed for the date check
 | `10 working days` | 10 working days, skipping weekends (and holidays if supplied) |
 | blank / `ships soon` / `5-3 days` | **unresolved** — flagged, and no delivery date is promised |
 
+### Your working week and holidays
+
+Both are configuration, not code (`config.calendar`):
+
+```json
+"calendar": {
+  "working_weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+  "holidays": ["2026-01-26", "26 December"]
+}
+```
+
+- `working_weekdays` — the days you work. **Any day not listed is a weekly off.**
+  Names (`Monday`), abbreviations (`Mon`), numbers (`0` = Monday) and ranges
+  (`Mon-Sat`) all work. A six-day week is `["Mon-Sat"]`; leave out `Sunday`.
+- `holidays` — `"YYYY-MM-DD"` is safest. A yearless day and month such as
+  `"26 December"` applies to every year considered.
+
+They only affect lead times quoted in **working days**; a "2 weeks" lead time is 14
+calendar days whatever the working week is. If the tool cannot read a weekday or a
+holiday it **refuses to start** rather than falling back silently, because a wrong
+calendar issues wrong delivery dates. Omit the section entirely to get Mon–Fri with
+no holidays.
+
 The order date is the **quote date**, and a multi-line quote uses the **longest** lead
 time among its lines. An unreadable lead time is never treated as zero, and never
 substituted with a guess to make a date check pass.

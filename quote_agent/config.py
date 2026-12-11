@@ -60,6 +60,15 @@ def load_config(path: str | Path) -> dict:
                 f"{prev} then {cur}"
             )
 
+    # Working calendar (optional). A calendar we cannot read is refused here,
+    # not defaulted: wrong holidays produce wrong delivery dates.
+    if "calendar" in cfg:
+        from .leadtime import CalendarError, calendar_from_config
+        try:
+            calendar_from_config(cfg)
+        except CalendarError as e:
+            raise ConfigError(f"config.calendar: {e}") from e
+
     if cfg["freight"]["mode"] in ("flat", "free_above") and cfg["freight"].get("flat_amount") is None:
         raise ConfigError("freight.flat_amount is required for flat/free_above modes")
 

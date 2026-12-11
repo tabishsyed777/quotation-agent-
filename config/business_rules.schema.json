@@ -132,6 +132,24 @@
       "default": "escalate",
       "description": "What to do when an ordered quantity is below a SKU MOQ."
     },
+    "calendar": {
+      "type": "object",
+      "description": "Working week and holidays, used when a lead time is quoted in working days. Omit to use Monday-Friday with no holidays.",
+      "additionalProperties": false,
+      "properties": {
+        "working_weekdays": {
+          "type": "array",
+          "description": "Days the company works. Names (Monday), abbreviations (Mon), numbers (0=Monday), or ranges (\"Mon-Sat\"). Days NOT listed are weekly offs.",
+          "items": { "type": ["string", "integer"] },
+          "minItems": 1
+        },
+        "holidays": {
+          "type": "array",
+          "description": "Company holidays. YYYY-MM-DD is safest; a yearless day and month ('26 January') applies to every year considered.",
+          "items": { "type": "string" }
+        }
+      }
+    },
     "lead_time_wording": {
       "type": "string",
       "default": "{n} {unit} from date of confirmed order"

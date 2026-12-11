@@ -18,9 +18,17 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 RESOLVED, UNRESOLVED = "resolved", "unresolved"
+
+WEEKDAY_NAMES = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+WEEKDAY_ABBR = {n[:3]: i for i, n in enumerate(WEEKDAY_NAMES)}
+MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july",
+               "august", "september", "october", "november", "december"]
+
+# Indian business default. Overridden by config.calendar.working_weekdays.
+DEFAULT_WORKING_WEEKDAYS = frozenset({0, 1, 2, 3, 4})   # Mon-Fri
 
 NUM = r"(\d+(?:\.\d+)?)"
 RANGE = rf"{NUM}(?:\s*(?:-|–|—|to)\s*{NUM})?"
@@ -61,11 +69,11 @@ class LeadTime:
     def resolved(self) -> bool:
         return self.status == RESOLVED
 
-    def earliest_date(self, start: date, holidays: set[date] | None = None) -> date | None:
+    def earliest_date(self, start: date, calendar: "WorkCalendar | None" = None) -> date | None:
         if not self.resolved:
             return None
         if self.working_days is not None:
-            return add_working_days(start, self.working_days, holidays)
+            return (calendar or WorkCalendar()).add_working_days(start, self.working_days)
         return start + timedelta(days=self.days or 0)
 
 
@@ -189,3 +197,127 @@ def worst_lead_time(texts) -> LeadTime:
 
     worst = max(parsed, key=comparable)
     return worst
+
+
+class CalendarError(ValueError):
+    """A working calendar that cannot be read. Never silently dropped."""
+
+
+def _weekday(name) -> int:
+    key = str(name).strip().lower()
+    if key.isdigit():
+        n = int(key)
+        if 0 <= n <= 6:
+            return n
+        raise CalendarError(f"weekday {name!r} is out of range (0=Monday .. 6=Sunday)")
+    if key in WEEKDAY_ABBR:
+        return WEEKDAY_ABBR[key]
+    for i, full in enumerate(WEEKDAY_NAMES):
+        if key.startswith(full[:3]):
+            return i
+    raise CalendarError(f"unrecognised weekday {name!r}; use Monday..Sunday or 0..6")
+
+
+def parse_working_weekdays(value) -> frozenset[int]:
+    """Read config.calendar.working_weekdays.
+
+    Accepts ["Monday", ...], ["Mon", ...], [0, 1, 2], or ranges like ["Mon-Sat"].
+    Refusing to guess is the point: an empty or unreadable list raises rather
+    than quietly falling back to Mon-Fri, because a wrong calendar issues wrong
+    delivery dates.
+    """
+    if value is None:
+        return DEFAULT_WORKING_WEEKDAYS
+    if isinstance(value, str):
+        value = [value]
+    days: set[int] = set()
+    for item in value:
+        text = str(item).strip()
+        for sep in ("-", "–", " to "):
+            if sep in text:
+                a, _, b = text.partition(sep)
+                start, end = _weekday(a), _weekday(b)
+                if start <= end:
+                    days.update(range(start, end + 1))
+                else:  # wraps the weekend, e.g. "Sat-Mon"
+                    days.update(range(start, 7))
+                    days.update(range(0, end + 1))
+                break
+        else:
+            days.add(_weekday(text))
+    if not days:
+        raise CalendarError("config.calendar.working_weekdays is empty")
+    return frozenset(days)
+
+
+def parse_holiday(value, default_years=(2026, 2027)) -> list[date]:
+    """Read one holiday entry. Accepts a full date or a yearless day/month.
+
+    Yearless entries ("26 January") are expanded to each year in default_years,
+    because a holiday list is written once and used across years.
+    """
+    text = str(value).strip()
+    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%Y/%m/%d"):
+        try:
+            return [datetime.strptime(text, fmt).date()]
+        except ValueError:
+            pass
+    m = re.fullmatch(r"(\d{1,2})[\s-]*([A-Za-z]+)", text)
+    if m:
+        day = int(m.group(1))
+        name = m.group(2).lower()[:3]
+        if name in WEEKDAY_ABBR and name not in {mo[:3] for mo in MONTH_NAMES}:
+            raise CalendarError(f"holiday {value!r} names a weekday, not a date")
+        for i, mo in enumerate(MONTH_NAMES, start=1):
+            if mo[:3] == name:
+                out = []
+                for year in default_years:
+                    try:
+                        out.append(date(year, i, day))
+                    except ValueError:
+                        pass          # 29 Feb in a non-leap year
+                if not out:
+                    raise CalendarError(f"holiday {value!r} is not a real date")
+                return out
+    raise CalendarError(
+        f"cannot read holiday {value!r}; use YYYY-MM-DD (2026-12-25), "
+        "DD-MM-YYYY, or a day and month like '26 January'"
+    )
+
+
+def parse_holidays(value, default_years=(2026, 2027)) -> frozenset[date]:
+    if value is None:
+        return frozenset()
+    if isinstance(value, str):
+        value = [value]
+    out: set[date] = set()
+    for item in value:
+        out.update(parse_holiday(item, default_years))
+    return frozenset(out)
+
+
+@dataclass(frozen=True)
+class WorkCalendar:
+    weekdays: frozenset[int] = DEFAULT_WORKING_WEEKDAYS
+    holidays: frozenset[date] = frozenset()
+
+    def is_working(self, day: date) -> bool:
+        return day.weekday() in self.weekdays and day not in self.holidays
+
+    def add_working_days(self, start: date, days: int) -> date:
+        current = start
+        remaining = days
+        while remaining > 0:
+            current += timedelta(days=1)
+            if self.is_working(current):
+                remaining -= 1
+        return current
+
+
+def calendar_from_config(cfg: dict, default_years=(2026, 2027)) -> WorkCalendar:
+    """Build the working calendar from config.calendar (optional section)."""
+    section = (cfg or {}).get("calendar") or {}
+    return WorkCalendar(
+        weekdays=parse_working_weekdays(section.get("working_weekdays")),
+        holidays=parse_holidays(section.get("holidays"), default_years),
+    )

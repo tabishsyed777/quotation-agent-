@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from . import clarify, pricing
-from .leadtime import worst_lead_time
+from .leadtime import calendar_from_config, worst_lead_time
 from .config import load_config
 from .enquiry import extract_enquiry
 from .guards import find_superseded, scan_enquiry, mentions_discount_claim
@@ -250,7 +250,7 @@ def build_draft(
                 warnings.append(f"Required date {e.required_date} is in the past.")
                 ask("past_date", date=e.required_date)
             if lead.resolved:
-                earliest = lead.earliest_date(today)
+                earliest = lead.earliest_date(today, calendar_from_config(cfg))
                 if req < earliest:
                     warnings.append(
                         f"Required date {e.required_date} is earlier than the lead time allows "

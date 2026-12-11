@@ -7,8 +7,14 @@ from quote_agent.draft import build_draft
 from quote_agent.leadtime import (
     RESOLVED,
     UNRESOLVED,
+    CalendarError,
+    WorkCalendar,
     add_working_days,
+    calendar_from_config,
+    parse_holiday,
+    parse_holidays,
     parse_lead_time,
+    parse_working_weekdays,
     worst_lead_time,
 )
 
@@ -123,6 +129,81 @@ class TestWorstOfSeveral(unittest.TestCase):
         self.assertEqual(worst_lead_time([]).status, UNRESOLVED)
 
 
+class TestWorkingCalendar(unittest.TestCase):
+    """Weekly offs and holidays come from config, not from the code."""
+
+    def test_default_is_monday_to_friday(self):
+        self.assertEqual(parse_working_weekdays(None), {0, 1, 2, 3, 4})
+
+    def test_six_day_week(self):
+        cal = WorkCalendar(weekdays=parse_working_weekdays("Mon-Sat"))
+        self.assertEqual(cal.weekdays, {0, 1, 2, 3, 4, 5})
+        # Fri 11 Dec + 6 working days = Fri 18 Dec (only Sunday off)
+        self.assertEqual(cal.add_working_days(date(2026, 12, 11), 6), date(2026, 12, 18))
+
+    def test_names_abbreviations_and_numbers(self):
+        for form in (["Monday", "Tuesday"], ["Mon", "Tue"], [0, 1], "Monday-Tuesday"):
+            with self.subTest(form=form):
+                self.assertEqual(parse_working_weekdays(form), {0, 1})
+
+    def test_wrapped_range(self):
+        self.assertEqual(parse_working_weekdays("Sat-Mon"), {5, 6, 0})
+
+    def test_weekend_only_working_week(self):
+        self.assertEqual(parse_working_weekdays(["Saturday", "Sunday"]), {5, 6})
+
+    def test_all_seven_days_is_allowed_if_stated(self):
+        self.assertEqual(len(parse_working_weekdays([0, 1, 2, 3, 4, 5, 6])), 7)
+
+    def test_empty_list_is_refused_not_defaulted(self):
+        with self.assertRaises(CalendarError):
+            parse_working_weekdays([])
+
+    def test_bad_weekday_is_refused(self):
+        with self.assertRaises(CalendarError) as ctx:
+            parse_working_weekdays(["Funday"])
+        self.assertIn("unrecognised weekday", str(ctx.exception))
+
+    def test_holiday_iso(self):
+        self.assertEqual(parse_holidays(["2026-12-25"]), {date(2026, 12, 25)})
+
+    def test_holiday_day_month_expands_to_both_years(self):
+        self.assertEqual(parse_holiday("26 January"), [date(2026, 1, 26), date(2027, 1, 26)])
+
+    def test_holiday_other_formats(self):
+        self.assertEqual(parse_holidays(["25-12-2026"]), {date(2026, 12, 25)})
+        self.assertEqual(parse_holidays(["25/12/2026"]), {date(2026, 12, 25)})
+
+    def test_unreadable_holiday_is_refused(self):
+        with self.assertRaises(CalendarError):
+            parse_holidays(["Diwali"])
+
+    def test_holiday_shifts_the_date(self):
+        cal = WorkCalendar(holidays=parse_holidays(["2026-12-14"]))
+        # Fri 11 Dec + 1 working day is normally Mon 14 Dec, but that is a holiday
+        self.assertEqual(cal.add_working_days(date(2026, 12, 11), 1), date(2026, 12, 15))
+
+    def test_working_lead_time_uses_the_configured_week(self):
+        p = parse_lead_time("10 working days")
+        self.assertEqual(p.earliest_date(TODAY, WorkCalendar()), date(2026, 12, 25))
+        six_day = WorkCalendar(weekdays=parse_working_weekdays("Mon-Sat"))
+        self.assertEqual(p.earliest_date(TODAY, six_day), date(2026, 12, 23))
+
+    def test_calendar_from_config_section(self):
+        cal = calendar_from_config({"calendar": {"working_weekdays": ["Mon-Sat"],
+                                                 "holidays": ["2026-12-14"]}})
+        self.assertEqual(cal.weekdays, {0, 1, 2, 3, 4, 5})
+        self.assertIn(date(2026, 12, 14), cal.holidays)
+
+    def test_missing_section_uses_defaults(self):
+        self.assertEqual(calendar_from_config({}).weekdays, {0, 1, 2, 3, 4})
+
+    def test_calendar_day_lead_time_ignores_the_calendar(self):
+        p = parse_lead_time("2 weeks")
+        holiday = WorkCalendar(holidays=parse_holidays(["2026-12-25"]))
+        self.assertEqual(p.earliest_date(TODAY, holiday), date(2026, 12, 25))
+
+
 class TestInDraft(unittest.TestCase):
     """The behaviour that matters: no date promised when the lead time is unclear."""
 
@@ -157,6 +238,27 @@ class TestInDraft(unittest.TestCase):
         # ...and we do not invent a feasible date either way
         self.assertFalse(any("earlier than the lead time allows" in w
                              for w in d["D_internal_notes"]["warnings"]))
+
+    def draft_with_calendar(self, lead, calendar):
+        import json
+        cfg = dict(CFG, calendar=calendar)
+        with open(self.cfg, "w", encoding="utf-8") as fh:
+            json.dump(cfg, fh)
+        return self.draft(lead, required="20/12/2026")
+
+    def test_config_holiday_is_used_by_the_draft(self):
+        # 10 working days from Fri 11 Dec lands on 25 Dec; if 25 Dec is a
+        # holiday it moves to the 28th.
+        d = self.draft_with_calendar(
+            "10 working days",
+            {"working_weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+             "holidays": ["2026-12-25"]})
+        self.assertTrue(any("2026-12-28" in w for w in d["D_internal_notes"]["warnings"]))
+
+    def test_config_six_day_week_is_used_by_the_draft(self):
+        d = self.draft_with_calendar(
+            "10 working days", {"working_weekdays": ["Mon-Sat"], "holidays": []})
+        self.assertTrue(any("2026-12-23" in w for w in d["D_internal_notes"]["warnings"]))
 
     def test_two_weeks_against_a_14_day_target_flags(self):
         d = self.draft("2 weeks", required="20/12/2026")   # 9 days away

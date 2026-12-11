@@ -11,13 +11,19 @@ flagged that the manual quote did not.
 
 Cases CSV (one row per enquiry):
 
-    case_id,customer,enquiry_file,manual_total,manual_quote_file,manual_status,notes
+    case_id,customer,enquiry_file,manual_total,manual_quote_file,manual_status,notes,sheet_file,config_file,quote_date
 
 - `enquiry_file`  path to the enquiry text
 - `manual_total`  the total on the human's quote, numbers only
 - `manual_quote_file` optional path to the human's quote (markdown/CSV/text) for
   a line-by-line diff; if omitted, only totals and status are compared
 - `manual_status` optional: READY FOR REVIEW / NEEDS CLARIFICATION / ESCALATE
+- `notes`         optional free text for the reader
+- `sheet_file`    optional per-case price sheet; defaults to --sheet. Needed when
+  the 30 enquiries span more than one price sheet.
+- `config_file`   optional per-case rules; defaults to --config
+- `quote_date`    optional YYYY-MM-DD the manual quote was issued. Used as "today"
+  for the lead-time check. Without it an old quote is judged against today.
 
 Exit code 1 if any case has a difference, so this can gate a merge.
 """
@@ -29,6 +35,7 @@ import csv
 import json
 import re
 import sys
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -90,10 +97,31 @@ def _diff(expected: Decimal | None, actual: Decimal | None) -> str | None:
     return None
 
 
+def _parse_date(value: str | None):
+    text = (value or "").strip()
+    if not text:
+        return None
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"):
+        try:
+            return datetime.strptime(text, fmt).date()
+        except ValueError:
+            pass
+    raise ValueError(f"quote_date {value!r} is not a date; use YYYY-MM-DD")
+
+
+def _resolve(root: Path, value: str | None, fallback: str) -> str:
+    """Per-case file if given, else the command-line default."""
+    if not (value or "").strip():
+        return fallback
+    path = Path(value.strip())
+    return str((root / path).resolve() if not path.is_absolute() else path)
+
+
 def run(cases_path: str, sheet: str, config: str, out: str, log: str | None) -> int:
     cfg = load_config(config)
     root = Path(cases_path).resolve().parent
-    cases = list(csv.DictReader(Path(cases_path).open(encoding="utf-8-sig")))
+    with Path(cases_path).open(encoding="utf-8-sig") as fh:
+        cases = list(csv.DictReader(fh))
     if not cases:
         print("no cases found", file=sys.stderr)
         return 2
@@ -104,13 +132,26 @@ def run(cases_path: str, sheet: str, config: str, out: str, log: str | None) -> 
                         "000000", "{prefix}-{seq:04d}")
 
     for i, case in enumerate(cases, start=1):
-        enquiry_path = (root / case["enquiry_file"]).resolve()
+        enquiry_path = _resolve(root, case.get("enquiry_file"), "")
+        case_sheet = _resolve(root, case.get("sheet_file"), sheet)
+        case_config = _resolve(root, case.get("config_file"), config)
         record = {"case_id": case.get("case_id") or f"case-{i}",
                   "customer": case.get("customer"),
-                  "enquiry_file": str(enquiry_path), "differences": []}
+                  "enquiry_file": str(enquiry_path),
+                  "sheet_file": case_sheet, "config_file": case_config,
+                  "differences": []}
         try:
-            text = enquiry_path.read_text(encoding="utf-8")
-            draft = build_draft(text, sheet, config, seq=seq + i,
+            quote_date = _parse_date(case.get("quote_date"))
+        except ValueError as e:
+            record["error"] = str(e)
+            record["differences"].append(f"bad quote_date: {e}")
+            results.append(record)
+            differed += 1
+            continue
+        record["quote_date"] = quote_date.isoformat() if quote_date else None
+        try:
+            text = Path(enquiry_path).read_text(encoding="utf-8")
+            draft = build_draft(text, case_sheet, case_config, seq=seq + i, today=quote_date,
                                 existing_customer=True, credit_verified=True, log_path=None)
         except (PriceSheetError, FileNotFoundError) as e:
             record["error"] = str(e)
