@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quotation-agent"
+version = "0.1.0"
+description = "Draft quotations from customer enquiries with deterministic pricing, conservative SKU matching and mandatory human approval."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Tabish Syed" }]
+keywords = ["quotation", "sales", "pricing", "agents", "human-in-the-loop"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+dependencies = []
+
+[project.scripts]
+quotation-agent = "quote_agent.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+include = ["quote_agent*"]
+
+[tool.setuptools.package-data]
+"*" = ["*.md", "*.json"]

@@ -1,0 +1,173 @@
+{
+  "A_status": "READY FOR REVIEW",
+  "B_quote": {
+    "quote_number": "ACME-202612-0001",
+    "date": "2026-12-11",
+    "customer": {
+      "name": "Kirti Tools Pvt Ltd",
+      "contact_person": "Kirti Tools Pvt Ltd",
+      "contact_email": "purchase@kirtitools.in",
+      "contact_phone": "+91 712 244 8811",
+      "delivery_location": "14 Gandhi Road, Nagpur 440012",
+      "required_date": "2026-12-30",
+      "required_date_raw": "30/12/2026"
+    },
+    "currency": "INR",
+    "lines": [
+      {
+        "sku": "B-110",
+        "description": "Cutting Wheel 4 inch",
+        "customer_wording": "Cutting Wheel 4 inch",
+        "specification": "100 x 1.2 x 16 mm",
+        "quantity": 6.0,
+        "unit": "box of 25",
+        "enquiry_unit": "box",
+        "rate": 412.0,
+        "discount_percent": 0.0,
+        "discount_amount": 0.0,
+        "amount": 2472.0,
+        "tax_rate": 18.0,
+        "tax_amount": 444.96,
+        "line_total": 2916.96,
+        "lead_time": "2-3 days",
+        "stock_available": 30.0,
+        "stock_short": false
+      },
+      {
+        "sku": "B-111",
+        "description": "Cutting Wheel 4 inch Premium",
+        "customer_wording": "Cutting Wheel 4 inch Premium",
+        "specification": "100 x 1.6 x 16 mm",
+        "quantity": 6.0,
+        "unit": "box of 25",
+        "enquiry_unit": "box",
+        "rate": 486.0,
+        "discount_percent": 0.0,
+        "discount_amount": 0.0,
+        "amount": 2916.0,
+        "tax_rate": 18.0,
+        "tax_amount": 524.88,
+        "line_total": 3440.88,
+        "lead_time": "2-3 days",
+        "stock_available": 12.0,
+        "stock_short": false
+      },
+      {
+        "sku": "D-301",
+        "description": "Safety Goggles Clear",
+        "customer_wording": "Safety Goggles Clear",
+        "specification": "Polycarbonate clear lens EN166",
+        "quantity": 24.0,
+        "unit": "piece",
+        "enquiry_unit": "piece",
+        "rate": 148.0,
+        "discount_percent": 0.0,
+        "discount_amount": 0.0,
+        "amount": 3552.0,
+        "tax_rate": 18.0,
+        "tax_amount": 639.36,
+        "line_total": 4191.36,
+        "lead_time": "1-2 days",
+        "stock_available": 240.0,
+        "stock_short": false
+      }
+    ],
+    "stock_shortages": [],
+    "lines_not_priced": [],
+    "subtotal_merchandise": 8940.0,
+    "discount": {
+      "basis": "line_quantity",
+      "percent": 0.0,
+      "amount": 0.0,
+      "slab": null
+    },
+    "freight": 2500.0,
+    "freight_note": "below free-freight threshold",
+    "packing": 0.0,
+    "packing_note": "packing included",
+    "tax_breakup": {
+      "merchandise": 1609.2,
+      "freight": 450.0,
+      "packing": 0.0,
+      "total": 2059.2
+    },
+    "total": 13499.2,
+    "total_disclosed": true,
+    "lead_time": "1-2 days, 2-3 days",
+    "payment_terms": "30% advance, balance against delivery",
+    "validity": {
+      "days": 15,
+      "until": "2026-12-26"
+    },
+    "validity_text": "Valid for 15 days, i.e. until 2026-12-26"
+  },
+  "C_covering_message": "Dear Kirti Tools Pvt Ltd,\n\nThank you for your enquiry. Please find our quotation ACME-202612-0001 below for your review.\n\n  • 6 box of 25 × Cutting Wheel 4 inch = INR 2,472.00\n  • 6 box of 25 × Cutting Wheel 4 inch Premium = INR 2,916.00\n  • 24 pieces × Safety Goggles Clear = INR 3,552.00\n\nEstimated order value: INR 13,499.20 (inclusive of tax) as per the attached draft.\nLead time: 1-2 days, 2-3 days.\nPayment terms: 30% advance, balance against delivery.\nThis quotation is valid until 2026-12-26.\n\nWarm regards,\nAcme Industrial Supplies\nPlot 14, MIDC Industrial Area, Nagpur 440016",
+  "D_internal_notes": {
+    "language": "en",
+    "assumptions": [
+      "Prices are ex-INR tax as listed in the price sheet and were not adjusted manually.",
+      "Freight and packing follow the configured rules only.",
+      "Quote validity is 15 days from the quote date.",
+      "A human must review and approve before this draft is sent."
+    ],
+    "matches": [
+      {
+        "customer_wording": "Cutting Wheel 4 inch",
+        "quantity": 6.0,
+        "unit": "box",
+        "status": "EXACT",
+        "sku": "B-110",
+        "candidates": [],
+        "reason": "enquiry names 'Cutting Wheel 4 inch' exactly",
+        "unit_check": {
+          "verdict": "same",
+          "note": "Both in box — sheet basis is 25 box."
+        },
+        "attribute_gaps": []
+      },
+      {
+        "customer_wording": "Cutting Wheel 4 inch Premium",
+        "quantity": 6.0,
+        "unit": "box",
+        "status": "EXACT",
+        "sku": "B-111",
+        "candidates": [],
+        "reason": "enquiry names 'Cutting Wheel 4 inch Premium' exactly",
+        "unit_check": {
+          "verdict": "same",
+          "note": "Both in box — sheet basis is 25 box."
+        },
+        "attribute_gaps": []
+      },
+      {
+        "customer_wording": "Safety Goggles Clear",
+        "quantity": 24.0,
+        "unit": "piece",
+        "status": "EXACT",
+        "sku": "D-301",
+        "candidates": [],
+        "reason": "enquiry names 'Safety Goggles Clear' exactly",
+        "unit_check": {
+          "verdict": "same",
+          "note": "Both in piece."
+        },
+        "attribute_gaps": []
+      }
+    ],
+    "questions_for_customer": [],
+    "clarification_findings": [],
+    "clarification_lead_in": "Could you please confirm the following before we finalise the quotation?",
+    "warnings": [
+      "No discount slab was reached; no discount applied.",
+      "Freight of INR 2,500.00 applied (below free-freight threshold)."
+    ],
+    "blocked_instructions": [],
+    "approver": "Sales Manager",
+    "escalation_reason": null,
+    "duplicate_of": [],
+    "new_customer": false,
+    "credit_verified": true,
+    "calculation_engine": "quote_agent.pricing (Decimal, deterministic)",
+    "prepared_at": "2026-12-11T05:10:37"
+  }
+}

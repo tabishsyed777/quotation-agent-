@@ -1,0 +1,66 @@
+{
+  "_comment": "EXAMPLE VALUES ONLY — replace every field with your real terms before use. This file is illustrative sandbox data, not a live price list.",
+  "company": {
+    "name": "Acme Industrial Supplies",
+    "role": "trader",
+    "products": "fasteners, abrasives and workshop consumables",
+    "gstin": "27AAAAA0000A1Z5",
+    "address": "Plot 14, MIDC Industrial Area, Nagpur 440016",
+    "quote_prefix": "ACME"
+  },
+  "currency": "INR",
+  "locale": "en-IN",
+  "quote_number_format": "{prefix}-{yyyy}{mm}-{seq:04d}",
+  "discount": {
+    "basis": "line_quantity",
+    "slabs": [
+      { "min_value": 0, "max_value": 500, "percent": 0 },
+      { "min_value": 500, "max_value": null, "percent": 5 }
+    ],
+    "disallow_manual_discount": true
+  },
+  "freight": {
+    "mode": "free_above",
+    "flat_amount": 2500,
+    "free_above": 100000,
+    "zones": {},
+    "zone_default": null,
+    "per_kg_rate": null
+  },
+  "packing": {
+    "mode": "included",
+    "flat_amount": null,
+    "percent": null
+  },
+  "tax": {
+    "mode": "per_sku",
+    "single_rate": null,
+    "apply_to_freight": true,
+    "apply_to_packing": true,
+    "prices_include_tax": false
+  },
+  "payment_terms": {
+    "standard": "30% advance, balance against delivery",
+    "new_customer": "100% advance against proforma invoice",
+    "credit_check_required": true
+  },
+  "validity_days": 15,
+  "approval": {
+    "above_amount": 250000,
+    "above_discount_percent": 6,
+    "below_moq_needs_approval": true,
+    "approver": "Sales Manager"
+  },
+  "rounding": {
+    "mode": "nearest",
+    "to": 0.01,
+    "apply_to": "line_and_total"
+  },
+  "moq_policy": "escalate",
+  "calendar": {
+    "_comment": "UNSET - awaiting the company calendar. Days NOT listed in working_weekdays are weekly offs. Holidays may be \"YYYY-MM-DD\" or a yearless day and month such as \"26 January\". Left empty because only the company knows its own calendar.",
+    "working_weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    "holidays": []
+  },
+  "lead_time_wording": "{n} from date of confirmed order"
+}

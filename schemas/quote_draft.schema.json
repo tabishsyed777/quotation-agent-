@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/quotation-agent/quote-draft.schema.json",
+  "title": "Quotation draft",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["A_status", "B_quote", "C_covering_message", "D_internal_notes"],
+  "properties": {
+    "A_status": {
+      "enum": ["READY FOR REVIEW", "NEEDS CLARIFICATION", "ESCALATE"]
+    },
+    "B_quote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quote_number", "date", "customer", "lines", "currency", "total", "total_disclosed", "payment_terms", "validity"],
+      "properties": {
+        "quote_number": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "customer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": { "type": ["string", "null"] },
+            "contact_person": { "type": ["string", "null"] },
+            "contact_email": { "type": ["string", "null"] },
+            "contact_phone": { "type": ["string", "null"] },
+            "delivery_location": { "type": ["string", "null"] },
+            "required_date": { "type": ["string", "null"] },
+            "required_date_raw": { "type": ["string", "null"] }
+          }
+        },
+        "currency": { "type": "string" },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sku", "description", "quantity", "unit", "rate", "amount", "line_total"],
+            "properties": {
+              "sku": { "type": "string" },
+              "description": { "type": "string" },
+              "customer_wording": { "type": "string" },
+              "specification": { "type": "string" },
+              "quantity": { "type": "number", "exclusiveMinimum": 0 },
+              "unit": { "type": "string" },
+              "enquiry_unit": { "type": ["string", "null"] },
+              "rate": { "type": "number", "minimum": 0 },
+              "discount_percent": { "type": "number" },
+              "discount_amount": { "type": "number" },
+              "amount": { "type": "number" },
+              "tax_rate": { "type": "number" },
+              "tax_amount": { "type": "number" },
+              "line_total": { "type": "number" },
+              "lead_time": { "type": "string" },
+              "stock_available": { "type": ["number", "null"] },
+              "stock_short": { "type": "boolean" }
+            }
+          }
+        },
+        "stock_shortages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sku", "requested", "available", "unit"],
+            "properties": {
+              "sku": { "type": "string" },
+              "requested": { "type": "number" },
+              "available": { "type": "number" },
+              "unit": { "type": "string" }
+            }
+          }
+        },
+        "lines_not_priced": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "sku": { "type": ["string", "null"] },
+              "customer_wording": { "type": "string" },
+              "quantity": { "type": ["number", "null"] },
+              "enquiry_unit": { "type": ["string", "null"] },
+              "sheet_unit": { "type": ["string", "null"] },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "subtotal_merchandise": { "type": ["number", "null"] },
+        "discount": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "basis": { "type": ["string", "null"] },
+            "percent": { "type": ["number", "null"] },
+            "amount": { "type": ["number", "null"] }
+          }
+        },
+        "freight": { "type": ["number", "null"] },
+        "freight_note": { "type": ["string", "null"] },
+        "packing": { "type": ["number", "null"] },
+        "packing_note": { "type": ["string", "null"] },
+        "tax_breakup": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "merchandise": { "type": ["number", "null"] },
+            "freight": { "type": ["number", "null"] },
+            "packing": { "type": ["number", "null"] },
+            "total": { "type": ["number", "null"] }
+          }
+        },
+        "total": { "type": ["number", "null"] },
+        "total_disclosed": { "type": "boolean" },
+        "lead_time": { "type": ["string", "null"] },
+        "payment_terms": { "type": "string" },
+        "validity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["days", "until"],
+          "properties": {
+            "days": { "type": "integer", "minimum": 0 },
+            "until": { "type": "string", "format": "date" }
+          }
+        },
+        "validity_text": { "type": "string" }
+      }
+    },
+    "C_covering_message": { "type": ["string", "null"] },
+    "D_internal_notes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assumptions", "matches", "warnings", "questions_for_customer", "approver"],
+      "properties": {
+        "language": { "type": "string" },
+        "assumptions": { "type": "array", "items": { "type": "string" } },
+        "matches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["customer_wording", "status", "reason"],
+            "properties": {
+              "customer_wording": { "type": "string" },
+              "quantity": { "type": ["number", "null"] },
+              "unit": { "type": ["string", "null"] },
+              "status": { "enum": ["EXACT", "POSSIBLE", "NOT_FOUND"] },
+              "sku": { "type": ["string", "null"] },
+              "candidates": { "type": "array", "items": { "type": "object" } },
+              "reason": { "type": "string" },
+              "unit_check": { "type": "object" },
+              "attribute_gaps": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "questions_for_customer": { "type": "array", "items": { "type": "string" } },
+        "clarification_findings": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+        "clarification_lead_in": { "type": "string" },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "blocked_instructions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["quote", "label", "risk"],
+            "properties": {
+              "quote": { "type": "string" },
+              "label": { "type": "string" },
+              "risk": { "type": "string" }
+            }
+          }
+        },
+        "approver": { "type": "string" },
+        "escalation_reason": { "type": ["string", "null"] },
+        "duplicate_of": { "type": "array", "items": { "type": "string" } },
+        "new_customer": { "type": "boolean" },
+        "credit_verified": { "type": "boolean" },
+        "calculation_engine": { "type": "string" },
+        "prepared_at": { "type": "string" }
+      }
+    }
+  }
+}

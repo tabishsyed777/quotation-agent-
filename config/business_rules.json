@@ -1,0 +1,61 @@
+{
+  "_comment": "TEMPLATE — every field in [SQUARE BRACKETS] must be filled from your real commercial terms. Run `python -m quote_agent.cli validate --config config/business_rules.json` after editing.",
+  "company": {
+    "name": "[COMPANY]",
+    "role": "[trader|manufacturer]",
+    "products": "[PRODUCTS]",
+    "gstin": "[GSTIN OR TAX ID]",
+    "address": "[REGISTERED ADDRESS]",
+    "quote_prefix": "[PREFIX]"
+  },
+  "currency": "[INR]",
+  "locale": "[en-IN]",
+  "quote_number_format": "{prefix}-{yyyy}{mm}-{seq:04d}",
+  "discount": {
+    "basis": "[line_value | order_value | line_quantity]",
+    "slabs": [
+      { "min_value": 0, "max_value": null, "percent": 0 }
+    ],
+    "disallow_manual_discount": true
+  },
+  "freight": {
+    "mode": "free_above",
+    "flat_amount": "[AMOUNT]",
+    "free_above": "[AMOUNT]",
+    "zones": {},
+    "zone_default": null,
+    "per_kg_rate": null
+  },
+  "packing": {
+    "mode": "included",
+    "flat_amount": null,
+    "percent": null
+  },
+  "tax": {
+    "mode": "per_sku",
+    "single_rate": null,
+    "apply_to_freight": true,
+    "apply_to_packing": true,
+    "prices_include_tax": false
+  },
+  "payment_terms": {
+    "standard": "[TERMS]",
+    "new_customer": "[TERMS]",
+    "credit_check_required": true
+  },
+  "validity_days": "[DAYS]",
+  "approval": {
+    "above_amount": "[AMOUNT]",
+    "above_discount_percent": "[PERCENT]",
+    "below_moq_needs_approval": true,
+    "approver": "[ROLE]"
+  },
+  "rounding": { "mode": "nearest", "to": 0.01, "apply_to": "line_and_total" },
+  "moq_policy": "escalate",
+  "calendar": {
+    "_comment": "UNSET - awaiting the company calendar. Days NOT listed in working_weekdays are weekly offs. Holidays may be \"YYYY-MM-DD\" or a yearless day and month such as \"26 January\". Left empty because only the company knows its own calendar.",
+    "working_weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    "holidays": []
+  },
+  "lead_time_wording": "{n} from date of confirmed order"
+}

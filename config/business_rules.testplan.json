@@ -1,0 +1,55 @@
+{
+  "company": {
+    "name": "Test Co",
+    "role": "trader",
+    "products": "fasteners",
+    "quote_prefix": "TST"
+  },
+  "currency": "INR",
+  "discount": {
+    "basis": "line_quantity",
+    "slabs": [
+      {
+        "min_value": 0,
+        "max_value": 500,
+        "percent": 0
+      },
+      {
+        "min_value": 500,
+        "max_value": null,
+        "percent": 5
+      }
+    ]
+  },
+  "freight": {
+    "mode": "flat",
+    "flat_amount": 0
+  },
+  "tax": {
+    "mode": "per_sku",
+    "apply_to_freight": false
+  },
+  "payment_terms": {
+    "standard": "30% advance, balance on delivery",
+    "new_customer": null,
+    "credit_check_required": false
+  },
+  "validity_days": 15,
+  "approval": {
+    "above_amount": 500000,
+    "above_discount_percent": 10,
+    "below_moq_needs_approval": true,
+    "approver": "Sales Manager"
+  },
+  "rounding": {
+    "mode": "nearest",
+    "to": 0.01
+  },
+  "moq_policy": "escalate",
+  "_calendar_comment": "UNSET - awaiting the company calendar. Working week and holidays; the tool uses Monday-Friday with no holidays until they are set.",
+  "calendar": {
+    "_comment": "UNSET - awaiting the company calendar. Days NOT listed in working_weekdays are weekly offs; holidays take YYYY-MM-DD or a yearless '26 December'. Monday-Friday with no holidays is used until they are set.",
+    "working_weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    "holidays": []
+  }
+}

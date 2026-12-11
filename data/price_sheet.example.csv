@@ -1,0 +1,13 @@
+sku,name,aliases,specification,unit,unit_price,tax_rate,moq,stock,lead_time
+A-401,Hex Bolt M10x40 Zinc,"M10 bolt;10x40 hex;hex bolt 10mm",Grade 8.8 zinc plated,1000 pcs,6.85,18,5,42,3-5 days
+A-402,Hex Bolt M12x50 Zinc,"M12 bolt;12x50 hex;hex bolt 12mm",Grade 8.8 zinc plated,1000 pcs,9.40,18,5,18,3-5 days
+A-403,Hex Bolt M12x60 Stainless,"M12 SS bolt;SS 12x60",A4-70 stainless steel,1000 pcs,24.10,18,2,6,7-10 days
+B-110,Cutting Wheel 4 inch,"4in cut off;cutting disc 100mm",100 x 1.2 x 16 mm,box of 25,412.00,18,4,30,2-3 days
+B-111,Cutting Wheel 4 inch Premium,"premium cut off;cutting disc premium",100 x 1.6 x 16 mm,box of 25,486.00,18,2,12,2-3 days
+C-205,Grinding Wheel 180mm,"grinding disc;180 grind",180 x 6 x 22 mm,box of 10,935.00,18,2,9,4-6 days
+D-301,Safety Goggles Clear,"goggles;eye protection",Polycarbonate clear lens EN166,piece,148.00,18,12,240,1-2 days
+D-302,Safety Goggles Tinted,"tinted goggles;smoke lens",Polycarbonate smoked lens EN166,piece,162.00,18,12,80,1-2 days
+E-510,Work Gloves Nitrile Large,"gloves;nitrile gloves",Nitrile coated size 9,pair,96.00,18,12,400,2-3 days
+F-620,WD-40 Multipurpose 400ml,"wd40;wd 40 spray",400 ml aerosol,piece,389.00,18,6,55,1-2 days
+G-700,Drill Bit Set HSS 1-10mm,"drill set;hss drill bits",19 pcs HSS 1-10mm,set,1240.00,18,1,14,3-4 days
+H-810,Safety Helmet Yellow,"helmet;hard hat",HDPE ratchet suspension IS 2925,piece,285.00,18,10,0,10-14 days
