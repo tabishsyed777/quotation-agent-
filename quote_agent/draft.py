@@ -198,25 +198,27 @@ def build_draft(
             qty = Decimal(str(it.quantity))
 
         requested_qty = qty
-        if sheet.stock is not None and requested_qty > sheet.stock:
-            qty = sheet.stock
-            # Stock is a supply question, not an identity question: the match
-            # stays EXACT, but the line is escalated rather than confirmed.
+        stock_short = sheet.stock is not None and requested_qty > sheet.stock
+        if stock_short:
+            # The requested quantity is shown exactly as asked. We never quietly
+            # reduce it to what is on hand: the shortage is flagged, priced, and
+            # the quote is escalated with the final total withheld.
             mt.stock_short = True
             if sheet.stock == 0:
-                note = f"{sku} is out of stock. Not quotable as an order until supply is confirmed."
+                note = f"{sku} is out of stock (0 {sheet.unit} free). Requested quantity shown, not quoted as available."
             else:
                 note = (f"{sku}: only {sheet.stock:g} {sheet.unit} free against {requested_qty:g} requested — "
-                        f"quoted for {sheet.stock:g}, balance needs confirmation.")
+                        f"short by {requested_qty - sheet.stock:g} {sheet.unit}.")
             mt.reason = f"{mt.reason} | {note}".strip(" |")
             warnings.append(
                 f"{sku}: ordered {requested_qty:g}, free stock {sheet.stock:g} — "
-                "partial supply and lead time must be confirmed."
+                "shortage flagged, final total withheld."
             )
             if sheet.stock == 0:
                 ask("out_of_stock", item=sheet.name)
             else:
-                ask("stock_short", item=sheet.name, available=phrase_qty(sheet.stock, sheet.unit), sheet_unit=sheet.unit)
+                ask("stock_short", item=sheet.name,
+                    available=phrase_qty(sheet.stock, sheet.unit), sheet_unit=sheet.unit)
 
         line_inputs.append({
             "sku": sku,
@@ -232,9 +234,9 @@ def build_draft(
             "match_reason": mt.reason,
             "unit_verdict": mt.unit_verdict,
             "stock": sheet.stock,
+            "stock_short": stock_short,
             "priceable": (mt.status == EXACT and not unit_unresolved and it.unit is not None
-                          and qty > 0),
-            "stock": sheet.stock,
+                          and qty > 0 and (sheet.stock is None or sheet.stock > 0)),
         })
 
     # ---- required date vs lead time
@@ -267,7 +269,9 @@ def build_draft(
 
     # ---- pricing (only for complete, resolved lines)
     computable = [l for l in line_inputs if l["quantity"] is not None and l["priceable"]]
-    held_back = [l for l in line_inputs if l["quantity"] is not None and not l["priceable"]]
+    # A line we could not price at all (no quantity, invalid quantity, unit
+    # basis unconfirmed) still has to be visible, never silently dropped.
+    held_back = [l for l in line_inputs if l not in computable]
     calc = None
     if computable:
         calc = pricing.compute_quote(
@@ -279,7 +283,9 @@ def build_draft(
     # ---- status
     status = READY
     unmatched = [m for _, m in matched if m.status != EXACT]
-    if not e.items:
+    if not e.items or not computable:
+        # Nothing was priced, so there is nothing to approve. Without this, a
+        # fully-specified enquiry with an invalid quantity went out READY at 0.00.
         status = CLARIFY
     elif unmatched or held_back or e.missing_fields or (calc and not calc["resolved"]):
         status = CLARIFY
@@ -354,6 +360,8 @@ def build_draft(
                 "tax_amount": float(r.tax_amount),
                 "line_total": float(r.line_total),
                 "lead_time": l["lead_time"],
+                "stock_available": (float(l["stock"]) if l.get("stock") is not None else None),
+                "stock_short": bool(l.get("stock_short")),
             })
 
     draft = {
@@ -372,6 +380,11 @@ def build_draft(
             },
             "currency": currency,
             "lines": qlines,
+            "stock_shortages": [
+                {"sku": l["sku"], "requested": float(l.get("requested_quantity") or l["quantity"] or 0),
+                 "available": float(l["stock"]), "unit": by_sku[l["sku"]].unit}
+                for l in stock_shortfall
+            ],
             "lines_not_priced": [
                 *[
                     {"sku": None, "customer_wording": it.description,
@@ -383,7 +396,7 @@ def build_draft(
                 {
                     "sku": l["sku"],
                     "customer_wording": l["description"],
-                    "quantity": float(l["quantity"]),
+                    "quantity": (float(l["quantity"]) if l["quantity"] is not None else None),
                     "enquiry_unit": l["unit"],
                     "sheet_unit": l["sheet_unit"],
                     "reason": l["match_reason"] or (l["unit_verdict"] + " unit mismatch"),

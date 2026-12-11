@@ -115,7 +115,8 @@ class TestEscalation(unittest.TestCase):
         # Lower the threshold rather than relying on sheet quantities that are
         # also stock-limited, so this test isolates the value gate.
         with tempfile.TemporaryDirectory() as tmp:
-            cfg = json.loads(open(CFG, encoding="utf-8").read())
+            with open(CFG, encoding="utf-8") as fh:
+                cfg = json.load(fh)
             cfg["approval"]["above_amount"] = 1000
             path = os.path.join(tmp, "cfg.json")
             with open(path, "w", encoding="utf-8") as fh:
@@ -126,13 +127,16 @@ class TestEscalation(unittest.TestCase):
         self.assertEqual(d["A_status"], "ESCALATE")
         self.assertIn("approval threshold", d["D_internal_notes"]["escalation_reason"])
 
-    def test_stock_cap_never_overstates_availability(self):
+    def test_short_stock_keeps_requested_quantity(self):
         text = ("Company: Big Buyer Ltd\n2000 set Drill Bit Set HSS 1-10mm\n"
                 "Delivery address: Nagpur\nRequired by: 30/12/2026\n")
         d = build_draft(text, SHEET, CFG, existing_customer=True, credit_verified=True)
-        # only the 14 in stock are priced; the rest is a supply question
-        self.assertEqual(d["B_quote"]["lines"][0]["quantity"], 14)
-        self.assertNotEqual(d["A_status"], "READY FOR REVIEW")
+        # the requested 2000 are shown and priced; the 14 in stock are a flag,
+        # not a licence to rewrite the order
+        self.assertEqual(d["B_quote"]["lines"][0]["quantity"], 2000)
+        self.assertTrue(d["B_quote"]["lines"][0]["stock_short"])
+        self.assertEqual(d["A_status"], "ESCALATE")
+        self.assertFalse(d["B_quote"]["total_disclosed"])
 
 
 class TestNoInvention(unittest.TestCase):

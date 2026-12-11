@@ -29,7 +29,9 @@
         "tax_rate": 18.0,
         "tax_amount": 444.96,
         "line_total": 2916.96,
-        "lead_time": "2-3 days"
+        "lead_time": "2-3 days",
+        "stock_available": 30.0,
+        "stock_short": false
       },
       {
         "sku": "B-111",
@@ -46,7 +48,9 @@
         "tax_rate": 18.0,
         "tax_amount": 524.88,
         "line_total": 3440.88,
-        "lead_time": "2-3 days"
+        "lead_time": "2-3 days",
+        "stock_available": 12.0,
+        "stock_short": false
       },
       {
         "sku": "D-301",
@@ -63,9 +67,12 @@
         "tax_rate": 18.0,
         "tax_amount": 639.36,
         "line_total": 4191.36,
-        "lead_time": "1-2 days"
+        "lead_time": "1-2 days",
+        "stock_available": 240.0,
+        "stock_short": false
       }
     ],
+    "stock_shortages": [],
     "lines_not_priced": [],
     "subtotal_merchandise": 8940.0,
     "discount": {
@@ -161,6 +168,6 @@
     "new_customer": false,
     "credit_verified": true,
     "calculation_engine": "quote_agent.pricing (Decimal, deterministic)",
-    "prepared_at": "2026-12-11T05:05:46"
+    "prepared_at": "2026-12-11T05:10:37"
   }
 }

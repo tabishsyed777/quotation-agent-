@@ -14,6 +14,7 @@
     },
     "currency": "INR",
     "lines": [],
+    "stock_shortages": [],
     "lines_not_priced": [
       {
         "sku": "B-111",
@@ -195,6 +196,6 @@
     "new_customer": true,
     "credit_verified": false,
     "calculation_engine": "quote_agent.pricing (Decimal, deterministic)",
-    "prepared_at": "2026-12-11T05:05:45"
+    "prepared_at": "2026-12-11T05:10:37"
   }
 }

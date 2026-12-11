@@ -29,7 +29,9 @@
         "tax_rate": 18.0,
         "tax_amount": 513.0,
         "line_total": 3363.0,
-        "lead_time": "3-5 days"
+        "lead_time": "3-5 days",
+        "stock_available": 100000.0,
+        "stock_short": false
       },
       {
         "sku": "M8-N",
@@ -46,9 +48,12 @@
         "tax_rate": 18.0,
         "tax_amount": 27.0,
         "line_total": 177.0,
-        "lead_time": "3-5 days"
+        "lead_time": "3-5 days",
+        "stock_available": 100000.0,
+        "stock_short": false
       }
     ],
+    "stock_shortages": [],
     "lines_not_priced": [],
     "subtotal_merchandise": 3150.0,
     "discount": {
@@ -129,6 +134,6 @@
     "new_customer": false,
     "credit_verified": true,
     "calculation_engine": "quote_agent.pricing (Decimal, deterministic)",
-    "prepared_at": "2026-12-11T05:05:46"
+    "prepared_at": "2026-12-11T05:10:37"
   }
 }

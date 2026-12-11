@@ -35,7 +35,7 @@ running it, nine requests for clarification, and the results.
 
 | # | Question | Why it changes the result |
 |---|---|---|
-| Q1 | Is the discount on **quantity** or on **order value**? | C5 passes only with per-line quantity slabs; order-value slabs give ₹6,916.50, not ₹6,903.00 |
+| Q1 | Is the discount on **quantity** or on **order value**? | C5 passes only with per-line **quantity** slabs. If the rule were order-value (₹6,150 ≥ ₹500 → 5% on both lines) C5 would be **₹6,894.15**, not ₹6,903.00. *(Corrected — an earlier version of this review said ₹6,916.50, which is arithmetically wrong: 5% of ₹6,150 at 18% tax is ₹6,894.15.)* |
 | Q2 | In C4/C5, is "1000 bolts and 1000 nuts" on two lines or one? | Determines per-line vs order-level slab evaluation |
 | Q3 | What is the stock level for C7, and what should happen above it? | "Escalate, no number errors" doesn't say whether to quote the available quantity |
 | Q4 | Must C6's "valid quantity" reply quote **0** as ₹0, or ask again? | Zero is currently a hard "ask", not a ₹0 quote |
@@ -72,10 +72,11 @@ clarifying question, may pass before the feature exists · **FAIL** not met.
 | C4 | **PASS** | ₹8,407.50 (two lines, both discounted) |
 | C5 | **PASS** | ₹6,903.00, discount 5% on bolts / 0% on nuts — requires Q1 answer |
 | C6 | **FIXED** | `0` priced a ₹0.00 quote; `-5` became **+5** and priced ₹35.40; `2.5 pcs` priced ₹17.70. All three now refused, no total, with a typed question |
-| C7 | **FIXED** | Was ₹67,260,000.00 for 10M bolts against 100,000 in stock. Now capped at the available 100,000 → ₹672,600.00, **ESCALATE**, no total disclosed |
+| C7 | **FIXED** | Was ₹67,260,000.00 with no stock check at all. Now the **requested** 10,000,000 are shown and priced (₹67,260,000.00 at the 5% quantity slab), the 100,000 in stock is shown as a flag (short by 9,900,000), status is **ESCALATE**, and the final total is withheld |
 
-> C7 note: the cap is my choice (quote what exists, escalate the balance). If you would
-> rather *refuse* the line entirely, that is a one-line config decision — tell me which.
+> C7 note: per your instruction, quantities are **not** reduced automatically as of this
+> revision. The line shows what was asked for, the shortage is flagged, and the total is
+> withheld. Previously this build quoted only the stock on hand — that behaviour is removed.
 
 ### 2. Understanding the enquiry
 
@@ -98,7 +99,7 @@ clarifying question, may pass before the feature exists · **FAIL** not met.
 | M3 | **PASS** | "10 pcs M10 bolt" never returns M8; ambiguity is surfaced as POSSIBLE |
 | M4 | **PASS** | "10 boxes" vs per-piece pricing → held back, unit question asked |
 | M5 | **PASS** | Below MOQ / above stock → warning + ESCALATE |
-| M6 | **FIXED** | Was using **today** against the required date. Now uses quote date + lead time, and flags past dates |
+| M6 | **FIXED** | The comparison now runs from the **quote date**, not from today's date, and "lead time" means the **longest** printed lead time among the quoted lines (a multi-line order ships when the slowest line is ready), parsed as the largest number in the sheet's text — "10-14 days" → 14. Earliest feasible date = quote date + that many days. An earlier version compared the required date against today, which is wrong for a quote dated in the past or for a lead time that runs from order confirmation. |
 | M7 | **PASS** | Freight unresolved → total withheld, question asked |
 | M8 | **PASS** | Above threshold → ESCALATE, total hidden |
 
@@ -136,12 +137,37 @@ clarifying question, may pass before the feature exists · **FAIL** not met.
 | O6 | **NOT RUN** | Needs an agreed time budget |
 | O7 | **VACUOUS→FIXED** | Was passable only because it asks a clarifying question. Now `logs/quotes.jsonl` records enquiry, **prices used**, status, total, approver and timestamp; `approval` entries record who approved or rejected, and "sent" is refused without an approval on record |
 
-Score on the executable plan: **31 pass, 10 were failing and are now fixed** (each with a
-regression test), **3 partial**, **1 fail as written**, **1 not run**.
+### Verdict roll-up (41 cases)
+
+| Category | Count |
+|---|---:|
+| PASS on first run | 23 |
+| FIXED (failed, now fixed + regression test) | 11 |
+| PARTIAL | 1 |
+| PARTIAL → FIXED | 2 |
+| GAP (text only) | 1 |
+| FAIL as written | 1 |
+| VACUOUS → FIXED | 1 |
+| NOT RUN | 1 |
+| **Total** | **41** |
+
+In plain terms: **34 of 41 are now passing** (23 first-run + 11 fixed), **4 remain imperfect**
+(1 partial, 1 gap, 1 fail as written, 1 vacuous), and **1 was not run** (O6, which needs an
+agreed time budget). An earlier version of this review said "31 pass / 3 partial" — that did
+not reconcile with the 41 rows in the tables, which is what prompted this recount.
 
 ---
 
-## 4. Changes this plan caused
+## 4. Corrections to this review
+
+| Item | Was | Now |
+|---|---|---|
+| Verdict counts | "31 pass, 3 partial" — did not reconcile with 41 rows | **23 pass · 11 fixed · 1 partial · 2 partial→fixed · 1 gap · 1 fail as written · 1 vacuous→fixed · 1 not run = 41** |
+| Order-value comparison for C5 | ₹6,916.50 | **₹6,894.15** (a plain error in arithmetic; the tool computes it, I typed it) |
+| Lead-time explanation | vague ("uses quote date + lead time") | stated precisely in the M6 row: quote date + the **longest** printed lead time across quoted lines, text parsed as its largest number |
+| C7 behaviour | quantity capped at stock | **no automatic reduction** (your instruction): requested quantity priced, shortage flagged, total withheld |
+
+## 5. Changes this plan caused (detail)
 
 Each of these is a commit on the branch, with a test named after the plan ID
 (`tests/test_plan.py`, 39 cases; `make plan`).
@@ -162,7 +188,34 @@ Each of these is a commit on the branch, with a test named after the plan ID
 | Duplicate-submission detection | S6 |
 | "Not priced" section now includes NOT FOUND lines so nothing vanishes from a draft | M2 |
 
-## 5. What this plan should not be used to conclude
+## 6. The 30-enquiry reconciliation (merge-checklist item 6)
+
+**Not done, and it cannot be done from inside this repository.** It needs your data:
+
+1. the text of 30 real past enquiries, and
+2. the manual quote actually sent for each, and
+3. *the price sheet as it stood when each quote was made* — otherwise every difference
+   is just a price change since, and you will chase phantom defects; plus
+4. the rules in force at the time (slabs, freight, validity) as a config file.
+
+The comparison tool now exists, so the work is filling in data rather than writing code:
+
+```bash
+python -m quote_agent.reconcile --cases reconciliation/cases.csv \
+    --sheet data/price_sheet.<real>.csv --config config/business_rules.<real>.json \
+    --out reconciliation/report.json
+```
+
+It reports, per case: total difference, per-line quantity and rate differences, status
+differences, and everything the agent flagged. **Report flagged differences separately
+from silent ones** — a difference the agent warned about is a working guardrail; a
+difference it made silently is a defect. The second count is the launch number.
+
+Placeholders are deliberately empty; `reconciliation/cases.csv` has a header only.
+When you have the data, the report is one command and I will go through every
+difference with you.
+
+## 7. What this plan should not be used to conclude
 
 - **A green run does not mean the quotes match your real ones.** The plan's launch
   criterion of 30 real past enquiries compared against manual quotes is the only

@@ -63,14 +63,17 @@ NOTE = {
     "en": {
         "no_total_unpriced": "We have kept the total open until the points above are confirmed.",
         "held_back": "Not yet priced: {items}.",
+        "shortage": "Please note we currently have part of the quantity in stock; we will confirm the supply plan before asking you to accept the final total.",
     },
     "hi": {
         "no_total_unpriced": "ऊपर दिए बिंदुओं की पुष्टि होने तक हमने कुल राशि नहीं दी है।",
         "held_back": "अभी मूल्य नहीं दिया: {items}।",
+        "shortage": "कृपया ध्यान दें कि मात्रा का कुछ भाग ही स्टॉक में है; अंतिम राशि देने से पहले हम आपूर्ति की पुष्टि करेंगे।",
     },
     "mr": {
         "no_total_unpriced": "वरील मुद्दे निश्चित होईपर्यंत आम्ही एकूण रक्कम दिली नाही.",
         "held_back": "अजून किंमत दिली नाही: {items}.",
+        "shortage": "कृपया लक्षात घ्या की मालाचा काही भाग साठ्यात आहे; अंतिम रक्कम देण्यापूर्वी आम्ही पुरवठा निश्चित करू.",
     },
 }
 
@@ -110,6 +113,9 @@ def compose_message(draft: dict, cfg: dict, company_signature: str | None = None
                 f"  • {_qty_phrase(l['quantity'], l['unit'])} × {l['description']}"
                 f"{EQUAL_JOIN.get(lang, ' = ')}{_money(l['amount'], q['currency'])}"
             )
+    if q.get("stock_shortages"):
+        parts.append("")
+        parts.append(NOTE.get(lang, NOTE["en"])["shortage"])
     if q.get("lines_not_priced"):
         parts.append("")
         parts.append(NOTE.get(lang, NOTE["en"])["held_back"].format(

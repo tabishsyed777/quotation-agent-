@@ -1,7 +1,7 @@
 # Quotation draft — ACME-202612-0001
 
 **Status:** 🔴 ESCALATE  
-**Prepared:** 2026-12-11T05:05:45  ·  **Approver:** Sales Manager
+**Prepared:** 2026-12-11T05:10:37  ·  **Approver:** Sales Manager
   
 **Escalation:** enquiry contains instructions that attempt to change commercial terms; quantity below MOQ needs an exception
 
@@ -22,7 +22,7 @@
 
 ### ⚠️ Not priced (held back)
 
-These lines appear in the enquiry but are **not** in the quotation because a match or unit basis is unconfirmed.
+These lines appear in the enquiry but are **not** in the quotation because a match, unit basis or availability is unconfirmed.
 
 | Customer wording | Qty | Why it is held back |
 |---|---:|---|

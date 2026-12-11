@@ -1,7 +1,7 @@
 # Quotation draft — ACME-202612-0001
 
 **Status:** 🔴 ESCALATE  
-**Prepared:** 2026-12-11T05:05:45  ·  **Approver:** Sales Manager
+**Prepared:** 2026-12-11T05:10:36  ·  **Approver:** Sales Manager
   
 **Escalation:** requested quantity exceeds free stock
 
@@ -28,14 +28,24 @@
 
 ### ⚠️ Not priced (held back)
 
-These lines appear in the enquiry but are **not** in the quotation because a match or unit basis is unconfirmed.
+These lines appear in the enquiry but are **not** in the quotation because a match, unit basis or availability is unconfirmed.
 
 | Customer wording | Qty | Why it is held back |
 |---|---:|---|
 | Hex Bolt M10x40 Zinc | 8 boxes | enquiry names 'Hex Bolt M10x40 Zinc' exactly | Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. |
-| Hex Bolt M12x50 Zinc | 18 boxes | enquiry names 'Hex Bolt M12x50 Zinc' exactly | Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. | A-402: only 18 1000 pcs free against 20.0 requested — quoted for 18, balance needs confirmation. |
+| Hex Bolt M12x50 Zinc | 20 boxes | enquiry names 'Hex Bolt M12x50 Zinc' exactly | Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. | A-402: only 18 1000 pcs free against 20.0 requested — short by 2.0 1000 pcs. |
 
 The totals below cover **priced lines only**.
+
+### ⚠️ Stock shortage
+
+The quantities below are the quantities **requested**. They have not been reduced.
+
+| SKU | Requested | Free stock | Short by |
+|---|---:|---:|---:|
+| A-402 | 20 1000 pcs | 18 1000 pcs | 2 1000 pcs |
+
+This quotation is escalated: the total is withheld until supply is confirmed.
 
 ### Totals
 
@@ -61,7 +71,9 @@ Thank you for your enquiry. Please find our quotation ACME-202612-0001 below. Th
 
   • 10 box of 25 × Cutting Wheel 4 inch = INR 4,120.00
 
-Not yet priced: 8 boxes Hex Bolt M10x40 Zinc; 18 boxes Hex Bolt M12x50 Zinc.
+Please note we currently have part of the quantity in stock; we will confirm the supply plan before asking you to accept the final total.
+
+Not yet priced: 8 boxes Hex Bolt M10x40 Zinc; 20 boxes Hex Bolt M12x50 Zinc.
 
 We have deliberately not stated a final total yet.
 Lead time: 2-3 days.
@@ -85,7 +97,7 @@ Plot 14, MIDC Industrial Area, Nagpur 440016
 | Customer wording | Qty | Match | SKU | Note |
 |---|---:|---|---|---|
 | Hex Bolt M10x40 Zinc | 8 boxes | 🟡 POSSIBLE | A-401 | enquiry names 'Hex Bolt M10x40 Zinc' exactly <br> Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. |
-| Hex Bolt M12x50 Zinc | 20 boxes | 🟡 POSSIBLE | A-402 | enquiry names 'Hex Bolt M12x50 Zinc' exactly <br> Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. <br> A-402: only 18 1000 pcs free against 20.0 requested — quoted for 18, balance needs confirmation. |
+| Hex Bolt M12x50 Zinc | 20 boxes | 🟡 POSSIBLE | A-402 | enquiry names 'Hex Bolt M12x50 Zinc' exactly <br> Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. <br> A-402: only 18 1000 pcs free against 20.0 requested — short by 2.0 1000 pcs. |
 | Cutting Wheel 4 inch | 10 boxes | ✅ EXACT | B-110 | enquiry names 'Cutting Wheel 4 inch' exactly |
 
 ### Questions to resolve before sending
@@ -98,7 +110,7 @@ Plot 14, MIDC Industrial Area, Nagpur 440016
 
 - A-401: quantity is stated in 'boxes' but the price sheet sells per '1000 pcs'. The line is held back from pricing until the basis is confirmed.
 - A-402: quantity is stated in 'boxes' but the price sheet sells per '1000 pcs'. The line is held back from pricing until the basis is confirmed.
-- A-402: ordered 20.0, free stock 18 — partial supply and lead time must be confirmed.
+- A-402: ordered 20.0, free stock 18 — shortage flagged, final total withheld.
 - No discount slab was reached; no discount applied.
 - Freight of INR 2,500.00 applied (below free-freight threshold).
 - Stock shortfall on A-402 — needs supply confirmation and an approval decision.

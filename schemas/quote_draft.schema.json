@@ -52,7 +52,23 @@
               "tax_rate": { "type": "number" },
               "tax_amount": { "type": "number" },
               "line_total": { "type": "number" },
-              "lead_time": { "type": "string" }
+              "lead_time": { "type": "string" },
+              "stock_available": { "type": ["number", "null"] },
+              "stock_short": { "type": "boolean" }
+            }
+          }
+        },
+        "stock_shortages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sku", "requested", "available", "unit"],
+            "properties": {
+              "sku": { "type": "string" },
+              "requested": { "type": "number" },
+              "available": { "type": "number" },
+              "unit": { "type": "string" }
             }
           }
         },

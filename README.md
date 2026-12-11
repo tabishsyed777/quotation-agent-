@@ -60,7 +60,7 @@ Each refusal is a code path with a test, not just an instruction:
 | Never convert units silently | `units.py` compares selling bases; a mismatch downgrades the match and the line is **not priced** |
 | Never substitute a "close enough" product | `matcher.py` returns `POSSIBLE` + candidates instead of picking one |
 | Never apply an unapproved discount | `pricing.py` only reads configured slabs; a discount the customer asserts is ignored and reported |
-| Never quote more than exists | requested quantity above stock is capped at the available quantity, and the shortfall escalates |
+| Never rewrite the order | a quantity above stock is **not** reduced: the requested quantity is shown, the shortage is flagged, and the total is withheld (ESCALATE) |
 | Never quote an invalid quantity | zero, negative and fractional-piece quantities are refused, not priced |
 | Arithmetic is never done by the model | `pricing.py`, `Decimal` throughout, tested to the paisa |
 | The same enquiry twice is caught | `audit.py` fingerprints each enquiry and flags a repeat |
@@ -253,6 +253,31 @@ Plan fixtures (the answer to "use these illustrative values"):
 
 The review, including the nine cases that were failing and are now fixed, is in
 [`TEST_PLAN_REVIEW.md`](TEST_PLAN_REVIEW.md).
+
+## Stock shortages
+
+The customer's quantity is never silently reduced. If more is asked for than is in
+stock, the quote shows the requested quantity, adds a shortage block
+(requested / free stock / short by), sets `ESCALATE`, and withholds the final total.
+A line with **zero** stock is not priced at all — it moves to "Not priced".
+
+## Reconciliation against manual quotes
+
+The launch criterion "30 real past enquiries match manually prepared quotes" is a
+data exercise, not a code one. The tooling is in place:
+
+```bash
+python -m quote_agent.reconcile \
+    --cases reconciliation/cases.csv \
+    --sheet data/price_sheet.<real>.csv \
+    --config config/business_rules.<real>.json \
+    --out reconciliation/report.json
+```
+
+It writes a per-case list of every difference — total, each line's quantity and rate,
+status, and what the agent flagged — and exits non-zero if anything differs. See
+[`reconciliation/README.md`](reconciliation/README.md). `reconciliation/cases.csv` is
+an empty header on purpose: those 30 enquiries are yours, not something to be invented.
 
 ## Audit log and approvals
 

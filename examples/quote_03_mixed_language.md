@@ -1,7 +1,7 @@
 # Quotation draft — ACME-202612-0001
 
 **Status:** 🔴 ESCALATE  
-**Prepared:** 2026-12-11T05:05:46  ·  **Approver:** Sales Manager
+**Prepared:** 2026-12-11T05:10:37  ·  **Approver:** Sales Manager
   
 **Escalation:** requested quantity exceeds free stock; quantity below MOQ needs an exception
 
@@ -22,15 +22,26 @@
 
 ### ⚠️ Not priced (held back)
 
-These lines appear in the enquiry but are **not** in the quotation because a match or unit basis is unconfirmed.
+These lines appear in the enquiry but are **not** in the quotation because a match, unit basis or availability is unconfirmed.
 
 | Customer wording | Qty | Why it is held back |
 |---|---:|---|
-| hex bolt 12mm | 18 pcs | enquiry names 'hex bolt 12mm' exactly | Sheet price is per 1000 piece; the enquiry asks in single piece. Confirm how many units the customer actually needs before quoting. | A-402: only 18 1000 pcs free against 5000.0 requested — quoted for 18, balance needs confirmation. |
+| hex bolt 12mm | 5000 pcs | enquiry names 'hex bolt 12mm' exactly | Sheet price is per 1000 piece; the enquiry asks in single piece. Confirm how many units the customer actually needs before quoting. | A-402: only 18 1000 pcs free against 5000.0 requested — short by 4982.0 1000 pcs. |
 | cutting wheel | 2 kg | 2 SKUs match this wording; the enquiry does not identify one. |
-| safety helmet yellow | 0 nos | enquiry names 'Safety Helmet Yellow' exactly | H-810 is out of stock. Not quotable as an order until supply is confirmed. |
+| safety helmet yellow | 50 nos | enquiry names 'Safety Helmet Yellow' exactly | H-810 is out of stock (0 piece free). Requested quantity shown, not quoted as available. |
 
 The totals below cover **priced lines only**.
+
+### ⚠️ Stock shortage
+
+The quantities below are the quantities **requested**. They have not been reduced.
+
+| SKU | Requested | Free stock | Short by |
+|---|---:|---:|---:|
+| A-402 | 5000 1000 pcs | 18 1000 pcs | 4982 1000 pcs |
+| H-810 | 50 piece | 0 piece | 50 piece |
+
+This quotation is escalated: the total is withheld until supply is confirmed.
 
 ### Totals
 
@@ -52,7 +63,9 @@ The totals below cover **priced lines only**.
 
 आपकी पूछताछ के लिए धन्यवाद। हमारा कोटेशन ACME-202612-0001 नीचे दिया गया है। इस पूछताछ की वाणिज्यिक शर्तों के लिए आंतरिक स्वीकृति आवश्यक है, इसलिए पुष्टि होने तक दिए गए आँकड़े सांकेतिक मानें।
 
-अभी मूल्य नहीं दिया: 18 pcs hex bolt 12mm; 2 kg cutting wheel; 0 nos safety helmet yellow।
+कृपया ध्यान दें कि मात्रा का कुछ भाग ही स्टॉक में है; अंतिम राशि देने से पहले हम आपूर्ति की पुष्टि करेंगे।
+
+अभी मूल्य नहीं दिया: 5,000 pcs hex bolt 12mm; 2 kg cutting wheel; 50 nos safety helmet yellow।
 
 हमने जानबूझकर अभी अंतिम कुल राशि नहीं दी है।
 भुगतान शर्तें: 100% advance against proforma invoice।
@@ -80,9 +93,9 @@ Plot 14, MIDC Industrial Area, Nagpur 440016
 
 | Customer wording | Qty | Match | SKU | Note |
 |---|---:|---|---|---|
-| hex bolt 12mm | 5000 pcs | 🟡 POSSIBLE | A-402 | enquiry names 'hex bolt 12mm' exactly <br> Sheet price is per 1000 piece; the enquiry asks in single piece. Confirm how many units the customer actually needs before quoting. <br> A-402: only 18 1000 pcs free against 5000.0 requested — quoted for 18, balance needs confirmation. |
+| hex bolt 12mm | 5000 pcs | 🟡 POSSIBLE | A-402 | enquiry names 'hex bolt 12mm' exactly <br> Sheet price is per 1000 piece; the enquiry asks in single piece. Confirm how many units the customer actually needs before quoting. <br> A-402: only 18 1000 pcs free against 5000.0 requested — short by 4982.0 1000 pcs. |
 | cutting wheel | 2 kg | 🟡 POSSIBLE | candidates: B-110, B-111 | 2 SKUs match this wording; the enquiry does not identify one. |
-| safety helmet yellow | 50 nos | ✅ EXACT | H-810 | enquiry names 'Safety Helmet Yellow' exactly <br> H-810 is out of stock. Not quotable as an order until supply is confirmed. |
+| safety helmet yellow | 50 nos | ✅ EXACT | H-810 | enquiry names 'Safety Helmet Yellow' exactly <br> H-810 is out of stock (0 piece free). Requested quantity shown, not quoted as available. |
 
 ### Questions to resolve before sending
 
@@ -100,10 +113,10 @@ Plot 14, MIDC Industrial Area, Nagpur 440016
 
 - Required date '10/01/2027' is ambiguous (day/month order) — confirm with the customer.
 - A-402: quantity is stated in 'pcs' but the price sheet sells per '1000 pcs'. The line is held back from pricing until the basis is confirmed.
-- A-402: ordered 5000.0, free stock 18 — partial supply and lead time must be confirmed.
+- A-402: ordered 5000.0, free stock 18 — shortage flagged, final total withheld.
 - B-110: quantity is stated in 'kg' but the price sheet sells per 'box of 25'. The line is held back from pricing until the basis is confirmed.
 - cutting wheel: quantity 2.0 is below the MOQ of 4. Quoted at the ordered quantity — MOQ exception needs approval.
-- H-810: ordered 50.0, free stock 0 — partial supply and lead time must be confirmed.
+- H-810: ordered 50.0, free stock 0 — shortage flagged, final total withheld.
 - A line is below the supplier's MOQ — a MOQ exception needs approval.
 - Stock shortfall on A-402, H-810 — needs supply confirmation and an approval decision.
 - New customer with no verified credit — advance terms apply until the credit check clears.

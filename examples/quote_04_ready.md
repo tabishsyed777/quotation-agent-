@@ -1,7 +1,7 @@
 # Quotation draft — ACME-202612-0001
 
 **Status:** 🟢 READY FOR REVIEW  
-**Prepared:** 2026-12-11T05:05:46  ·  **Approver:** Sales Manager
+**Prepared:** 2026-12-11T05:10:37  ·  **Approver:** Sales Manager
 
 > DRAFT — not sent. A human must review this before it goes to the customer.
 

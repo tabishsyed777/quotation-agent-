@@ -29,7 +29,17 @@
         "tax_rate": 18.0,
         "tax_amount": 741.6,
         "line_total": 4861.6,
-        "lead_time": "2-3 days"
+        "lead_time": "2-3 days",
+        "stock_available": 30.0,
+        "stock_short": false
+      }
+    ],
+    "stock_shortages": [
+      {
+        "sku": "A-402",
+        "requested": 20.0,
+        "available": 18.0,
+        "unit": "1000 pcs"
       }
     ],
     "lines_not_priced": [
@@ -44,10 +54,10 @@
       {
         "sku": "A-402",
         "customer_wording": "Hex Bolt M12x50 Zinc",
-        "quantity": 18.0,
+        "quantity": 20.0,
         "enquiry_unit": "boxes",
         "sheet_unit": "1000 pcs",
-        "reason": "enquiry names 'Hex Bolt M12x50 Zinc' exactly | Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. | A-402: only 18 1000 pcs free against 20.0 requested — quoted for 18, balance needs confirmation."
+        "reason": "enquiry names 'Hex Bolt M12x50 Zinc' exactly | Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. | A-402: only 18 1000 pcs free against 20.0 requested — short by 2.0 1000 pcs."
       }
     ],
     "subtotal_merchandise": 4120.0,
@@ -77,7 +87,7 @@
     },
     "validity_text": "Valid for 15 days, i.e. until 2026-12-26"
   },
-  "C_covering_message": "Dear Shreeji Engineering Works,\n\nThank you for your enquiry. Please find our quotation ACME-202612-0001 below. The commercial terms in this enquiry need internal approval before we can confirm, so treat the figures as indicative until we revert.\n\n  • 10 box of 25 × Cutting Wheel 4 inch = INR 4,120.00\n\nNot yet priced: 8 boxes Hex Bolt M10x40 Zinc; 18 boxes Hex Bolt M12x50 Zinc.\n\nWe have deliberately not stated a final total yet.\nLead time: 2-3 days.\nPayment terms: 100% advance against proforma invoice.\nThis quotation is valid until 2026-12-26.\n\nCould you please confirm the following before we finalise the quotation?\n  • Whether Hex Bolt M10x40 Zinc is required in 1000 pcs — the quantity you mentioned (8 boxes) is on a different basis\n  • Whether Hex Bolt M12x50 Zinc is required in 1000 pcs — the quantity you mentioned (20 boxes) is on a different basis\n  • Whether a part delivery of 18 × 1000 pcs of Hex Bolt M12x50 Zinc now, with the balance on the next lot, is acceptable\n\nWarm regards,\nAcme Industrial Supplies\nPlot 14, MIDC Industrial Area, Nagpur 440016",
+  "C_covering_message": "Dear Shreeji Engineering Works,\n\nThank you for your enquiry. Please find our quotation ACME-202612-0001 below. The commercial terms in this enquiry need internal approval before we can confirm, so treat the figures as indicative until we revert.\n\n  • 10 box of 25 × Cutting Wheel 4 inch = INR 4,120.00\n\nPlease note we currently have part of the quantity in stock; we will confirm the supply plan before asking you to accept the final total.\n\nNot yet priced: 8 boxes Hex Bolt M10x40 Zinc; 20 boxes Hex Bolt M12x50 Zinc.\n\nWe have deliberately not stated a final total yet.\nLead time: 2-3 days.\nPayment terms: 100% advance against proforma invoice.\nThis quotation is valid until 2026-12-26.\n\nCould you please confirm the following before we finalise the quotation?\n  • Whether Hex Bolt M10x40 Zinc is required in 1000 pcs — the quantity you mentioned (8 boxes) is on a different basis\n  • Whether Hex Bolt M12x50 Zinc is required in 1000 pcs — the quantity you mentioned (20 boxes) is on a different basis\n  • Whether a part delivery of 18 × 1000 pcs of Hex Bolt M12x50 Zinc now, with the balance on the next lot, is acceptable\n\nWarm regards,\nAcme Industrial Supplies\nPlot 14, MIDC Industrial Area, Nagpur 440016",
   "D_internal_notes": {
     "language": "en",
     "assumptions": [
@@ -108,7 +118,7 @@
         "status": "POSSIBLE",
         "sku": "A-402",
         "candidates": [],
-        "reason": "enquiry names 'Hex Bolt M12x50 Zinc' exactly | Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. | A-402: only 18 1000 pcs free against 20.0 requested — quoted for 18, balance needs confirmation.",
+        "reason": "enquiry names 'Hex Bolt M12x50 Zinc' exactly | Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic. | A-402: only 18 1000 pcs free against 20.0 requested — short by 2.0 1000 pcs.",
         "unit_check": {
           "verdict": "different",
           "note": "Enquiry is in box (boxes), the sheet prices per 1000 piece. That conversion is not automatic."
@@ -161,7 +171,7 @@
     "warnings": [
       "A-401: quantity is stated in 'boxes' but the price sheet sells per '1000 pcs'. The line is held back from pricing until the basis is confirmed.",
       "A-402: quantity is stated in 'boxes' but the price sheet sells per '1000 pcs'. The line is held back from pricing until the basis is confirmed.",
-      "A-402: ordered 20.0, free stock 18 — partial supply and lead time must be confirmed.",
+      "A-402: ordered 20.0, free stock 18 — shortage flagged, final total withheld.",
       "No discount slab was reached; no discount applied.",
       "Freight of INR 2,500.00 applied (below free-freight threshold).",
       "Stock shortfall on A-402 — needs supply confirmation and an approval decision.",
@@ -174,6 +184,6 @@
     "new_customer": true,
     "credit_verified": false,
     "calculation_engine": "quote_agent.pricing (Decimal, deterministic)",
-    "prepared_at": "2026-12-11T05:05:45"
+    "prepared_at": "2026-12-11T05:10:36"
   }
 }

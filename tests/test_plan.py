@@ -42,9 +42,19 @@ CFG = {
 }
 
 
+# A dummy customer with every field present, so calculation cases are not
+# answered with "a contact email or phone number for the quotation".
+DUMMY = ("Company: Dummy Customer Pvt Ltd\n"
+         "Email: purchase@dummy.example\n"
+         "Phone: +91 90000 00000\n"
+         "Delivery address: Plot 1, Test Industrial Area, Nagpur 440001\n"
+         "Required by: 30/12/2026\n")
+
+
 class PlanCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self.log = os.path.join(self.tmp.name, "log.jsonl")   # isolated: no cross-test state
         self.sheet = os.path.join(self.tmp.name, "sheet.csv")
         self.cfg = os.path.join(self.tmp.name, "cfg.json")
         with open(self.sheet, "w", encoding="utf-8") as fh:
@@ -56,7 +66,7 @@ class PlanCase(unittest.TestCase):
         self.tmp.cleanup()
 
     def draft(self, body, sheet=None, cfg=None):
-        text = f"Company: Test Customer\n{body}\nDelivery address: Nagpur\nRequired by: 30/12/2026\n"
+        text = f"{DUMMY}{body}\n"
         return build_draft(text, sheet or self.sheet, cfg or self.cfg,
                            existing_customer=True, credit_verified=True, log_path=None)
 
@@ -94,6 +104,15 @@ class TestCalculations(PlanCase):
         self.assertEqual(percents, [5.0, 0.0])
         self.assertAlmostEqual(self.total(d), 6903.00, places=2)
 
+    def test_c6b_invalid_quantity_is_not_ready_even_with_all_fields(self):
+        # Regression: with a complete customer record, an invalid quantity made
+        # the quote READY FOR REVIEW at INR 0.00.
+        d = self.draft("0 pcs Hex Bolt M8")
+        self.assertEqual(d["A_status"], "NEEDS CLARIFICATION")
+        self.assertFalse(d["B_quote"]["total_disclosed"])
+        self.assertIsNone(d["B_quote"]["total"])
+        self.assertEqual(len(d["B_quote"]["lines_not_priced"]), 1)
+
     def test_c6_zero_negative_fractional(self):
         for body in ("0 pcs Hex Bolt M8", "-5 pcs Hex Bolt M8", "2.5 pcs Hex Bolt M8"):
             with self.subTest(body=body):
@@ -107,10 +126,14 @@ class TestCalculations(PlanCase):
         d = self.draft("10000000 pcs Hex Bolt M8")
         self.assertEqual(d["A_status"], "ESCALATE")
         self.assertFalse(d["B_quote"]["total_disclosed"])
-        # stock is 100,000, so only that much may be priced
-        self.assertEqual(d["B_quote"]["lines"][0]["quantity"], 100000)
-        # 100,000 x 6.00 = 600,000; 5% quantity slab -> 570,000; +18% = 672,600
-        self.assertAlmostEqual(self.total(d), 672600.00, places=2)
+        line = d["B_quote"]["lines"][0]
+        # the requested quantity is shown and priced exactly as asked; it is
+        # never quietly reduced to the 100,000 in stock
+        self.assertEqual(line["quantity"], 10000000)
+        self.assertTrue(line["stock_short"])
+        self.assertEqual(d["B_quote"]["stock_shortages"][0]["available"], 100000)
+        # 10,000,000 x 6.00 = 60,000,000; 5% quantity slab -> 57,000,000; +18%
+        self.assertAlmostEqual(self.total(d), 67260000.00, places=2)
 
 
 class TestUnderstanding(PlanCase):
@@ -309,6 +332,19 @@ class TestOutputAndConsistency(PlanCase):
                       "total", "payment_terms", "validity"):
             self.assertIn(field, q)
         self.assertTrue(q["quote_number"].startswith("TST-"))
+
+    def test_c7c_short_stock_keeps_requested_quantity(self):
+        rows = SHEET.splitlines()
+        rows[1] = rows[1].replace(",1,100000,", ",1,20,")
+        sheet = os.path.join(self.tmp.name, "short.csv")
+        with open(sheet, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(rows) + "\n")
+        d = self.draft("100 pcs Hex Bolt M8", sheet=sheet)
+        self.assertEqual(d["B_quote"]["lines"][0]["quantity"], 100)
+        self.assertEqual(d["B_quote"]["stock_shortages"][0],
+                         {"sku": "M8-B", "requested": 100, "available": 20, "unit": "pcs"})
+        self.assertEqual(d["A_status"], "ESCALATE")
+        self.assertFalse(d["B_quote"]["total_disclosed"])
 
     def test_c7b_out_of_stock_line_is_never_priced_at_zero(self):
         rows = SHEET.splitlines()

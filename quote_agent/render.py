@@ -59,8 +59,12 @@ def render_markdown(draft: dict, cfg: dict) -> str:
         out.append("|---|---|---:|---|---:|---:|---:|---:|---:|")
         for l in q["lines"]:
             disc = f"{l['discount_percent']:.1f}%" if l["discount_percent"] else "—"
+            qty_cell = f"{l['quantity']:g}"
+            if l.get("stock_short"):
+                avail = l.get("stock_available")
+                qty_cell += (f"<br>⚠️ only {avail:g} in stock" if avail is not None else "<br>⚠️ stock short")
             out.append(
-                f"| {l['sku']} | {l['description']}<br>*{l['specification']}* | {l['quantity']:g} | {l['unit']} "
+                f"| {l['sku']} | {l['description']}<br>*{l['specification']}* | {qty_cell} | {l['unit']} "
                 f"| {_m(l['rate'], cur)} | {disc} | {_m(l['amount'], cur)} "
                 f"| {l['tax_rate']:g}% | {_m(l['line_total'], cur)} |"
             )
@@ -69,7 +73,7 @@ def render_markdown(draft: dict, cfg: dict) -> str:
     if q.get("lines_not_priced"):
         out.append("### ⚠️ Not priced (held back)")
         out.append("")
-        out.append("These lines appear in the enquiry but are **not** in the quotation because a match or unit basis is unconfirmed.")
+        out.append("These lines appear in the enquiry but are **not** in the quotation because a match, unit basis or availability is unconfirmed.")
         out.append("")
         out.append("| Customer wording | Qty | Why it is held back |")
         out.append("|---|---:|---|")
@@ -79,11 +83,26 @@ def render_markdown(draft: dict, cfg: dict) -> str:
         out.append("The totals below cover **priced lines only**.")
         out.append("")
 
+    if q.get("stock_shortages"):
+        out.append("### ⚠️ Stock shortage")
+        out.append("")
+        out.append("The quantities below are the quantities **requested**. They have not been reduced.")
+        out.append("")
+        out.append("| SKU | Requested | Free stock | Short by |")
+        out.append("|---|---:|---:|---:|")
+        for sh in q["stock_shortages"]:
+            out.append(f"| {sh['sku']} | {sh['requested']:g} {sh['unit']} | {sh['available']:g} {sh['unit']} "
+                       f"| {sh['requested'] - sh['available']:g} {sh['unit']} |")
+        out.append("")
+        out.append("This quotation is escalated: the total is withheld until supply is confirmed.")
+        out.append("")
+
     out.append("### Totals")
     out.append("")
     total_rows = [
         ("Merchandise (before discount)", q["subtotal_merchandise"]),
-        (f"Discount ({q['discount']['percent']:g}% on {q['discount']['basis']})" if q["discount"]["percent"]
+        (f"Discount ({q['discount']['percent']:g}% on "
+         f"{ {'line_value': 'line value', 'order_value': 'order value', 'line_quantity': 'quantity'}.get(q['discount']['basis'], q['discount']['basis']) })" if q["discount"]["percent"]
          else "Discount (per-line slabs, see line items)" if (q["discount"]["amount"] or 0) > 0
          else "Discount (no slab reached)", q["discount"]["amount"]),
         ("Freight", q["freight"]),
