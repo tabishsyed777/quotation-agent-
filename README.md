@@ -382,3 +382,18 @@ every status transition.
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+---
+
+## Architecture & Repository Map
+
+```mermaid
+flowchart TD
+    root["quotation-agent-"]
+    root --> n0["quote_agent/ (19 files): Project file"]
+    root --> n1["tests/ (12 files): Automated tests"]
+    root --> n2["examples/ (10 files): Example inputs"]
+    root --> n3["samples/ (5 files): Project file"]
+    root --> n4["config/ (4 files): Configuration files"]
+    root --> n5["reconciliation/ (4 files): Project file"]
+```
