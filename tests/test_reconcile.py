@@ -171,7 +171,7 @@ class TestColumns(unittest.TestCase):
             out = os.path.join(base, "r.json")
             reconcile.run(cases, SHEET, CFG, out, None)
             report = _read(out)
-            self.assertEqual(report["results"][0]["sheet_file"], sheet)
+            self.assertEqual(report["results"][0]["sheet_file"], os.path.realpath(sheet))
             self.assertEqual(report["results"][0]["agent_total"], "590.00")
 
 

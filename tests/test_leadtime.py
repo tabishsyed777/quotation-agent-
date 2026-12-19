@@ -260,7 +260,8 @@ class TestInDraft(unittest.TestCase):
             fh.write(SHEET_HEADER.format(lead=lead))
         text = (f"Company: Dummy Customer Pvt Ltd\nEmail: purchase@dummy.example\n"
                 f"Delivery address: Nagpur\nRequired by: {required}\n5 pcs Widget\n")
-        return build_draft(text, sheet, self.cfg, existing_customer=True, credit_verified=True)
+        return build_draft(text, sheet, self.cfg, today=date(2026, 12, 11),
+                           existing_customer=True, credit_verified=True)
 
     def test_blank_lead_time_flags_and_asks(self):
         d = self.draft("")
