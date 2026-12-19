@@ -551,9 +551,3 @@ def _escalation_reason(status, total, disc_pct, cfg, blocked, stock_shortfall=()
     if moq_exceptions:
         reasons.append("quantity below MOQ needs an exception")
     return "; ".join(reasons) if reasons else "new customer / credit not verified"
-
-
-def _unused_escalation_tail():
-    if not reasons:
-        reasons.append("new customer / credit not verified")
-    return "; ".join(reasons)

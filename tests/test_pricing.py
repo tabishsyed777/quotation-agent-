@@ -23,7 +23,6 @@ CFG = {
 
 class TestDiscountSlabs(unittest.TestCase):
     def test_slab_boundaries(self):
-        d = CFG["discount"]
         self.assertEqual(pricing.slab_percent(Decimal("0"), CFG)[0], Decimal("0"))
         self.assertEqual(pricing.slab_percent(Decimal("49999.99"), CFG)[0], Decimal("0"))
         self.assertEqual(pricing.slab_percent(Decimal("50000"), CFG)[0], Decimal("2"))
